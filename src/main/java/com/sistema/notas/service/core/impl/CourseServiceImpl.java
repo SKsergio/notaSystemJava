@@ -51,6 +51,7 @@ public class CourseServiceImpl implements CourseService {
     private final GradeDetailRepository gradeDetailRepository;
     private final CourseRegistrationRepository courseRegistrationRepository;
     // cerrar en cascada
+    private final PeriodRespository periodRespository;
     private final EvaluationsRepository evaluationsRepository;
 
     @Override
@@ -162,8 +163,8 @@ public class CourseServiceImpl implements CourseService {
         Integer ability = courseFind.getGradeDetail().getAbility() != null ? courseFind.getGradeDetail().getAbility() : 0;
         Integer availableSlots = Math.max(0, ability - totalStudents);
 
-        // 2. Cálculo del porcentaje ya cursado (Evaluaciones en estado CLOSED)
-        Double evaluatedPercentage = evaluationsRepository.getEvaluatedPercentage(id, StatusEnum.CLOSED);
+        // 2. Cálculo del porcentaje del curso ya cursado (Evaluaciones CLOSED ponderadas por el peso de su periodo)
+        Double evaluatedPercentage = evaluationsRepository.getEvaluatedPercentageByCourse(id, StatusEnum.CLOSED);
         return courseMapper.toFullResponseDTO(courseFind, totalStudents, availableSlots, evaluatedPercentage);
     }
 
@@ -186,8 +187,9 @@ public class CourseServiceImpl implements CourseService {
             return courseMapper.toResponseDTO(courseFind);
         }
 
-        // Cascada: Actualizamos todas las evaluaciones de este curso al nuevo estado
+        // Cascada: Course -> Period -> Evaluation
         evaluationsRepository.updateEvaluationStatusByCourseId(id, newState);
+        periodRespository.updatePeriodStatusByCourseId(id, newState);
 
         courseFind.setStatus(newState);
         coursesRespository.save(courseFind);
@@ -195,12 +197,16 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public AvailablePercentageResponseDTO obtenerAvailablePercentage(Integer id) {
+    public AvailablePercentageResponseDTO obtenerAvailablePercentage(Integer id, Integer periodId) {
         if (!coursesRespository.existsById(id)) {
             throw new ResourceNotFoundException("No existe el curso con ID: " + id);
         }
 
-        Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(id, null);
+        if (!periodRespository.existsByIdAndCourseId(periodId, id)) {
+            throw new ResourceNotFoundException("No existe el periodo con ID: " + periodId + " para el curso con ID: " + id);
+        }
+
+        Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(periodId, null);
         double remaining = 100.0 - currentAccumulated;
         remaining = Math.max(0.0, remaining);
 

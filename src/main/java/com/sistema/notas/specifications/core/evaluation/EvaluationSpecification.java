@@ -19,7 +19,9 @@ public class EvaluationSpecification {
             return criteriaBuilder.or(
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("name")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("description")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("course").get("name")), searchPattern)
+                    // Course.name es @Transient: se busca por el nombre de la materia del curso
+                    criteriaBuilder.like(criteriaBuilder.lower(
+                            root.get("period").get("course").get("subject").get("name")), searchPattern)
             );
         };
     }

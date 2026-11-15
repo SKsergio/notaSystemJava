@@ -75,7 +75,7 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
 
         // validar que el estudiante este inscrito en el curso de la evaluacion
         boolean isEnrolled = courseRegistrationRepository.existsByStudentIdAndCourseIdAndStatus(
-                student.getId(), evaluation.getCourse().getId(), EnrollmentStatus.ACTIVE);
+                student.getId(), evaluation.getPeriod().getCourse().getId(), EnrollmentStatus.ACTIVE);
 
         if (!isEnrolled) {
             throw new BadRequestException("El estudiante no está inscrito en el curso de la evaluación.");
@@ -178,7 +178,7 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
 
             // B. Validar inscripción al curso
             List<Integer> enrolledIds = courseRegistrationRepository.findEnrolledStudentIds(
-                    evaluation.getCourse().getId(), newStudentIds, EnrollmentStatus.ACTIVE);
+                    evaluation.getPeriod().getCourse().getId(), newStudentIds, EnrollmentStatus.ACTIVE);
             if (enrolledIds.size() != newStudentIds.size()) {
                 throw new BadRequestException("Hay alumnos en la lista que no están inscritos en el curso.");
             }
@@ -236,7 +236,7 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
                 .orElseThrow(() -> new ResourceNotFoundException("Evaluación no encontrada"));
 
         Page<CourseRegistration> enrollmentsPage = courseRegistrationRepository
-                .findByCourseIdAndStatus(evaluation.getCourse().getId(), EnrollmentStatus.ACTIVE, pageable);
+                .findByCourseIdAndStatus(evaluation.getPeriod().getCourse().getId(), EnrollmentStatus.ACTIVE, pageable);
 
         List<EvaluationDetail> existingGrades = evaluationDetailRepository
                 .findByEvaluationId(evaluationId);
@@ -256,7 +256,6 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
             );
         });
 
-        // Asumiendo que usas tu mapper genérico:
         return pageMapper.toPaginateResponse(dtoPage, dto -> dto);
     }
 

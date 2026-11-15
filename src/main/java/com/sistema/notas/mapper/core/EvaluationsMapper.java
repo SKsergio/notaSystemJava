@@ -19,24 +19,23 @@ import com.sistema.notas.entity.core.Evaluation;
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.IGNORE)
 public interface EvaluationsMapper {
     //de entidad a response
-    @Mapping(source = "course.name", target = "courseName")
+    @Mapping(source = "period.course.name", target = "courseName")
     EvaluationsResponseDTO toResponseDTO(Evaluation entity);
 
     //de entidad a editResponse para editar
-    @Mapping(source = "course.id", target = "courseId")
     @Mapping(source = "period.id", target = "periodId")
     EvaluationEditResponse toEditResponseDTO(Evaluation entity);
 
     //de request a entidad
-    @Mapping(target = "course", ignore = true)
     @Mapping(target = "period", ignore = true)
     Evaluation toEntity(EvaluationRequestDTO requestDTO);
 
     //de request a entidad para edicion
-    @Mapping(target = "course", ignore = true)
     @Mapping(target = "period", ignore = true)
     Evaluation updateEntityFromDTO(EvaluationRequestDTO requestDTO, @MappingTarget Evaluation evaluation);
 
+    // el curso ya no esta en la evaluacion, se obtiene a traves del periodo
+    @Mapping(source = "period.course", target = "course")
     EvaluationFullResponseDTO toFullResponseDTO(Evaluation entity);
 
     default PeriodSimpleResponseDto mapPeriodToSimpleDTO(Period period) {

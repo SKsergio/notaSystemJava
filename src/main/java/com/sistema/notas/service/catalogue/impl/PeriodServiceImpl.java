@@ -6,7 +6,7 @@ import com.sistema.notas.dto.catalogues.PeriodResponseEditDto;
 import com.sistema.notas.dto.catalogues.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Period;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.Course;
 import com.sistema.notas.entity.enums.StatusEnum;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
@@ -15,7 +15,6 @@ import com.sistema.notas.mapper.catalogues.PeriodMapper;
 import com.sistema.notas.respository.catalogues.PeriodRespository;
 import com.sistema.notas.respository.core.CoursesRespository;
 import com.sistema.notas.respository.core.EvaluationsRepository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
 import com.sistema.notas.service.catalogue.PeriodService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import lombok.RequiredArgsConstructor;
@@ -41,7 +40,6 @@ public class PeriodServiceImpl implements PeriodService {
     //ralaciones
     private final CoursesRespository coursesRespository;
     private final EvaluationsRepository evaluationsRepository;
-    private final GradeDetailRepository gradeDetailRepository;
 
     @Override
     public PeriodResponseDTO save(PeriodRequestDTO period) {
@@ -50,17 +48,19 @@ public class PeriodServiceImpl implements PeriodService {
             throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
         }
 
-        if (periodRespository.existsOverlappingPeriod(period.startDate(), period.endDate(), period.gradeDetailId())){
+        if (periodRespository.existsOverlappingPeriod(period.startDate(), period.endDate(), period.courseId())){
             throw new BadRequestException("Las fechas indicadas se cruzan con un periodo escolar ya existente.");
         }
 
-        GradeDetail gradeDetail = gradeDetailRepository.findById(period.gradeDetailId())
+        Course course = coursesRespository.findById(period.courseId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
-                                "No existe una detalle grado con ID: " + period.gradeDetailId()));
+                                "No existe un curso con ID: " + period.courseId()));
+
+        validateWeight(course.getId(), null, period.weight());
 
         Period entity = periodMapper.toEntity(period);
-        entity.setGradeDetail(gradeDetail);
+        entity.setCourse(course);
         Period saved = periodRespository.save(entity);
         return periodMapper.toResponseDTO(saved);
 
@@ -77,19 +77,31 @@ public class PeriodServiceImpl implements PeriodService {
             throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
         }
 
-        if (periodRespository.existsOverlappingPeriodForUpdate(period.startDate(), period.endDate(), id, period.gradeDetailId())){
+        if (periodRespository.existsOverlappingPeriodForUpdate(period.startDate(), period.endDate(), id, period.courseId())){
             throw new BadRequestException("Ya existe un periodo establecido para estas fechas");
         }
 
-        GradeDetail gradeDetail = gradeDetailRepository.findById(period.gradeDetailId())
+        Course course = coursesRespository.findById(period.courseId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
-                                "No existe una detalle grado con ID: " + period.gradeDetailId()));
+                                "No existe un curso con ID: " + period.courseId()));
+
+        validateWeight(course.getId(), id, period.weight());
 
         periodFind = periodMapper.updateEntityFromDTO(period, periodFind);
-        periodFind.setGradeDetail(gradeDetail);
+        periodFind.setCourse(course);
         return periodMapper.toResponseDTO(periodRespository.save(periodFind));
 
+    }
+
+    // los pesos de los periodos de un curso no pueden superar el 100%
+    private void validateWeight(Integer courseId, Integer excludePeriodId, Double weight) {
+        Double accumulated = periodRespository.getAccumulatedWeight(courseId, excludePeriodId);
+        if (accumulated + weight > 100.0) {
+            double remaining = Math.max(0.0, 100.0 - accumulated);
+            throw new BadRequestException(
+                    "El peso del periodo excede el 100% del curso. Solo queda un " + remaining + "% disponible.");
+        }
     }
 
     @Override
@@ -131,7 +143,7 @@ public class PeriodServiceImpl implements PeriodService {
 
     @Override
     public List<PeriodSimpleResponseDto> periodsByGrades(Integer gradeDetailId) {
-        List<Period> periods = periodRespository.findByGradeDetailId(gradeDetailId);
+        List<Period> periods = periodRespository.findByCourseGradeDetailId(gradeDetailId);
 
         return periods.stream()
                 .map(per -> new PeriodSimpleResponseDto(per.getId(), per.getStartDate(), per.getEndDate()))

@@ -20,7 +20,7 @@ public class CourseSpecification {
             return criteriaBuilder.or(
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("subject").get("name")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("teacher").get("firstName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("teacher").get("lastName")), searchPattern)
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("teacher").get("firstLastName")), searchPattern)
             );
         };
     }

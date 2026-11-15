@@ -1,7 +1,7 @@
 package com.sistema.notas.entity.catalogues;
 
 import com.sistema.notas.entity.AuditableEntity;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.Course;
 import com.sistema.notas.entity.enums.StatusEnum;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -28,11 +28,15 @@ public class Period extends AuditableEntity {
     @Column(name = "status", nullable = false)
     private StatusEnum status = StatusEnum.OPEN;
 
+    // Peso de este periodo dentro del promedio final del curso (ej. 30.0 = 30%)
+    @Column(name = "weight", nullable = false)
+    private Double weight;
+
     @Column(name = "end_date", nullable = false)
     private LocalDate endDate;
 
-    //muchos periodos pertenecen a un cicloAcademico.
+    //muchos periodos pertenecen a un Curso.
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "grade_detail_id", nullable = true)
-    private GradeDetail gradeDetail;
+    @JoinColumn(name = "course_id", nullable = false)
+    private Course course;
 }

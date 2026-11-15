@@ -10,5 +10,6 @@ public record PeriodResponseDTO(
         StatusEnum status,
         LocalDate startDate,
         LocalDate endDate,
-        String gradeDetailName
+        Double weight,
+        String courseName
 ) {}

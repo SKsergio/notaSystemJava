@@ -14,33 +14,42 @@ import org.springframework.data.repository.query.Param;
 public interface EvaluationsRepository
         extends JpaRepository<Evaluation, Integer>, JpaSpecificationExecutor<Evaluation> {
 
-    List<Evaluation> findByCourseId(Integer courseId);
+    // Evaluation -> Period -> Course
+    List<Evaluation> findByPeriodCourseId(Integer courseId);
     boolean existsByName(String name);
     List<Evaluation> findByStatus(Integer status);
 
     // evaluaciones de periodos
     @Modifying
-    @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.course.id IN (SELECT c.id FROM Course c WHERE e.period.id = :periodId) AND e.status != :newState")
+    @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.period.id = :periodId AND e.status != :newState")
     void updateEvaluationStatusByPeriodId(@Param("periodId") Integer periodId, @Param("newState") StatusEnum newState);
 
-    //evaluaciones desde grados
+    // evaluaciones desde grados (GradeDetail -> Course -> Period -> Evaluation)
     @Modifying
-    @Query("UPDATE Evaluation e SET e.status = :newState WHERE  e.course.id IN(SELECT c.id FROM Course c WHERE c.gradeDetail.id =:gradeDetailId) AND e.status !=:newState")
+    @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.period.id IN " +
+            "(SELECT p.id FROM Period p WHERE p.course.gradeDetail.id = :gradeDetailId) AND e.status != :newState")
     void updateEvaluationStatusByGradeDetailId(@Param("gradeDetailId") Integer gradeDetailId, @Param("newState") StatusEnum newState);
 
-    //evaluaciones desde cursos
+    // evaluaciones desde cursos (Course -> Period -> Evaluation)
     @Modifying
-    @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.course.id = :courseId AND e.status != :newState")
+    @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.period.id IN " +
+            "(SELECT p.id FROM Period p WHERE p.course.id = :courseId) AND e.status != :newState")
     void updateEvaluationStatusByCourseId(@Param("courseId") Integer courseId, @Param("newState") StatusEnum newState);
 
+    // Porcentaje ya asignado dentro de un periodo (las evaluaciones de un periodo suman 100%)
+    @Query("SELECT COALESCE(SUM(e.percentage), 0.0) FROM Evaluation e " +
+            "WHERE e.period.id = :periodId " +
+            "AND (:excludeEvaluationId IS NULL OR e.id != :excludeEvaluationId)")
+    Double getAccumulatedPercentage(
+            @Param("periodId") Integer periodId,
+            @Param("excludeEvaluationId") Integer excludeEvaluationId);
 
-    @Query("SELECT COALESCE(SUM(e.percentage), 0.0) FROM Evaluation e WHERE e.course.id = :courseId AND (:excludeEvaluationId IS NULL OR e.id != :excludeEvaluationId)")
-    Double getAccumulatedPercentage(@Param("courseId") Integer courseId, @Param("excludeEvaluationId") Integer excludeEvaluationId);
-
-
-    // Suma los porcentajes del curso, pero filtrando por el estado de la evaluación
-    @Query("SELECT COALESCE(SUM(e.percentage), 0.0) FROM Evaluation e WHERE e.course.id = :courseId AND e.status = :status")
-    Double getEvaluatedPercentage(@Param("courseId") Integer courseId, @Param("status") StatusEnum status);
+    // Porcentaje del CURSO ya evaluado, ponderado por el peso de cada periodo
+    @Query("SELECT COALESCE(SUM(e.percentage * p.weight / 100.0), 0.0) FROM Evaluation e JOIN e.period p " +
+            "WHERE p.course.id = :courseId AND e.status = :status")
+    Double getEvaluatedPercentageByCourse(
+            @Param("courseId") Integer courseId,
+            @Param("status") StatusEnum status);
 
     boolean existsByPeriodId(Integer periodId);
 }

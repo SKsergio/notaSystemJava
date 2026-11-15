@@ -11,7 +11,8 @@ public record PeriodResponseEditDto(
         StatusEnum status,
         LocalDate startDate,
         LocalDate endDate,
-        Integer gradeDetailId
+        Double weight,
+        Integer courseId
 ) {
     
 }

@@ -9,7 +9,6 @@ public record EvaluationEditResponse(
         Double percentage,
         Integer periodId,
         LocalDate startDate,
-        LocalDate endDate,
-        Integer courseId
+        LocalDate endDate
 ) {
 }

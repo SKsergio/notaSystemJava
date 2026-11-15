@@ -89,10 +89,11 @@ public class CourseController {
         return ResponseEntity.ok(courseService.changeCourseStatus(id, statusUpdateDto.newStatus()));
     }
 
-    @GetMapping("/percentage/{id}")
-    public ResponseEntity<AvailablePercentageResponseDTO> getPercentage(@PathVariable Integer id) {
-        AvailablePercentageResponseDTO responseDTO = courseService.obtenerAvailablePercentage(id);
+    @GetMapping("/{courseId}/periods/{periodId}/percentage")
+    public ResponseEntity<AvailablePercentageResponseDTO> getPercentage(
+            @PathVariable Integer courseId,
+            @PathVariable Integer periodId) {
+        AvailablePercentageResponseDTO responseDTO = courseService.obtenerAvailablePercentage(courseId, periodId);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
-
 }

@@ -27,11 +27,7 @@ public record EvaluationRequestDTO(
     LocalDate startDate,
 
     @NotNull(message = "La fecha de cierre es obligatoria.")
-    LocalDate endDate,
-
-    @NotNull(message = "El ID del curso es obligatorio.")
-    @Positive(message = "El ID del curso debe ser un número positivo válido.")
-    Integer courseId
+    LocalDate endDate
 ) {
     
 }
