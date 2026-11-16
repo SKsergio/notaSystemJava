@@ -17,6 +17,7 @@ import com.sistema.notas.respository.core.CoursesRespository;
 import com.sistema.notas.respository.core.EvaluationsRepository;
 import com.sistema.notas.service.catalogue.PeriodService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
+import com.sistema.notas.utils.DateRangeValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -42,11 +43,10 @@ public class PeriodServiceImpl implements PeriodService {
     private final EvaluationsRepository evaluationsRepository;
 
     @Override
+    @Transactional
     public PeriodResponseDTO save(PeriodRequestDTO period) {
 
-        if (period.startDate().isAfter(period.endDate())){
-            throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        }
+        DateRangeValidator.requireValidOrder(period.startDate(), period.endDate());
 
         if (periodRespository.existsOverlappingPeriod(period.startDate(), period.endDate(), period.courseId())){
             throw new BadRequestException("Las fechas indicadas se cruzan con un periodo escolar ya existente.");
@@ -56,6 +56,11 @@ public class PeriodServiceImpl implements PeriodService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
                                 "No existe un curso con ID: " + period.courseId()));
+
+        // el periodo debe estar dentro de las fechas efectivas del curso (propias o heredadas del grado)
+        DateRangeValidator.requireWithin(period.startDate(), period.endDate(),
+                course.getEffectiveStartDate(), course.getEffectiveEndDate(),
+                "el periodo", "el curso");
 
         validateWeight(course.getId(), null, period.weight());
 
@@ -67,15 +72,14 @@ public class PeriodServiceImpl implements PeriodService {
     }
 
     @Override
+    @Transactional
     public PeriodResponseDTO update(Integer id, PeriodRequestDTO period) {
 
         Period periodFind = periodRespository.findById(id).orElseThrow(
                 ()->new ResourceNotFoundException("Periodo con el id: " + id + " no existe.")
         );
 
-        if (period.startDate().isAfter(period.endDate())){
-            throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        }
+        DateRangeValidator.requireValidOrder(period.startDate(), period.endDate());
 
         if (periodRespository.existsOverlappingPeriodForUpdate(period.startDate(), period.endDate(), id, period.courseId())){
             throw new BadRequestException("Ya existe un periodo establecido para estas fechas");
@@ -85,6 +89,15 @@ public class PeriodServiceImpl implements PeriodService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
                                 "No existe un curso con ID: " + period.courseId()));
+
+        DateRangeValidator.requireWithin(period.startDate(), period.endDate(),
+                course.getEffectiveStartDate(), course.getEffectiveEndDate(),
+                "el periodo", "el curso");
+
+        // validacion inversa: las evaluaciones del periodo deben seguir dentro del nuevo rango
+        DateRangeValidator.requireNoChildrenOutside(
+                evaluationsRepository.countOutsideRangeByPeriod(id, period.startDate(), period.endDate()),
+                "evaluaciones", period.startDate(), period.endDate());
 
         validateWeight(course.getId(), id, period.weight());
 

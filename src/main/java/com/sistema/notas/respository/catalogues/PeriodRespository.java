@@ -49,6 +49,22 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
             @Param("courseId") Integer courseId,
             @Param("excludePeriodId") Integer excludePeriodId);
 
+    // Validacion inversa: periodos de un curso que quedarian fuera de su nuevo rango
+    @Query("SELECT COUNT(p) FROM Period p WHERE p.course.id = :courseId " +
+            "AND (p.startDate < :startDate OR p.endDate > :endDate)")
+    long countOutsideRangeByCourse(
+            @Param("courseId") Integer courseId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
+    // Validacion inversa: periodos de los cursos de un grado que quedarian fuera de su nuevo rango
+    @Query("SELECT COUNT(p) FROM Period p WHERE p.course.gradeDetail.id = :gradeDetailId " +
+            "AND (p.startDate < :startDate OR p.endDate > :endDate)")
+    long countOutsideRangeByGradeDetail(
+            @Param("gradeDetailId") Integer gradeDetailId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
+
     boolean existsByIdAndCourseId(Integer id, Integer courseId);
 
     List<Period> findByCourseId(Integer courseId);

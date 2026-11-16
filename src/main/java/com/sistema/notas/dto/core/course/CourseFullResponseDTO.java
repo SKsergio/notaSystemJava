@@ -1,4 +1,5 @@
 package com.sistema.notas.dto.core.course;
+import java.time.LocalDate;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
@@ -17,7 +18,9 @@ public record CourseFullResponseDTO(
     Double evaluatedPercentage,
     StatusEnum status,
     int year,
-    Double valorityUnity
+    Double valorityUnity,
+    LocalDate startDate,
+    LocalDate endDate
 ) {
     
 }

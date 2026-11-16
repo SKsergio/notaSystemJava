@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
 
+import java.time.LocalDate;
+
 public record CourseRequestDTO(
         @JsonProperty("valorityUnity")
         @NotNull(message = "La unidad Valorativa obligatoria") 
@@ -19,6 +21,9 @@ public record CourseRequestDTO(
 
         @NotNull(message = "La Materia asignada al curso es obligatoria.")
         @Positive(message = "El ID de la Materia debe ser un número positivo válido.")
-        Integer subjectId
+        Integer subjectId,
+
+        LocalDate startDate,
+        LocalDate endDate
 ) {
 }

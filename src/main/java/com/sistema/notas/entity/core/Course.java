@@ -8,6 +8,7 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.beans.Transient;
+import java.time.LocalDate;
 
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
@@ -35,6 +36,14 @@ public class Course extends AuditableEntity{
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)
     private StatusEnum status = StatusEnum.OPEN;
+
+    // Fechas propias del curso (opcionales). Si vienen null, el curso hereda las del GradeDetail.
+    // Usar getEffectiveStartDate()/getEffectiveEndDate() para validar o mostrar.
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
 
     //muchos cursos pertenecen a un grado
     @ManyToOne(fetch = FetchType.LAZY)
@@ -67,6 +76,22 @@ public class Course extends AuditableEntity{
         }
         
         return (this.gradeDetail.getCode() +  "-" + this.subject.getCode()).toUpperCase();
+    }
+
+    @Transient
+    public LocalDate getEffectiveStartDate() {
+        if (this.startDate != null) {
+            return this.startDate;
+        }
+        return this.gradeDetail != null ? this.gradeDetail.getStartDate() : null;
+    }
+
+    @Transient
+    public LocalDate getEffectiveEndDate() {
+        if (this.endDate != null) {
+            return this.endDate;
+        }
+        return this.gradeDetail != null ? this.gradeDetail.getEndDate() : null;
     }
 
     @Transient

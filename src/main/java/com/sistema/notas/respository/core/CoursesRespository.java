@@ -1,5 +1,6 @@
 package com.sistema.notas.respository.core;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.sistema.notas.entity.enums.StatusEnum;
@@ -29,6 +30,16 @@ public interface CoursesRespository extends JpaRepository<Course, Integer>, JpaS
     @Modifying
     @Query("UPDATE Course c SET c.status = :newState WHERE c.gradeDetail.id = :gradeDetailId AND c.status != :newState")
     void updateCourseStatusByGradeDetailId(@Param("gradeDetailId") Integer gradeDetailId, @Param("newState") StatusEnum newState);
+
+    // Cursos con fechas PROPIAS que quedarian fuera de un nuevo rango del grado
+    @Query("SELECT COUNT(c) FROM Course c WHERE c.gradeDetail.id = :gradeDetailId AND (" +
+            "COALESCE(c.startDate, :startDate) < :startDate OR " +
+            "COALESCE(c.endDate, :endDate) > :endDate OR " +
+            "COALESCE(c.startDate, :startDate) > COALESCE(c.endDate, :endDate))")
+    long countOutsideRangeByGradeDetail(
+            @Param("gradeDetailId") Integer gradeDetailId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 
     List<Course> findByGradeDetailId(Integer gradeDetailId);
     List<Course> findByTeacherId(Integer teacherId);

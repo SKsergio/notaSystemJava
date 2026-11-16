@@ -15,7 +15,6 @@ import org.springframework.stereotype.Service;
 
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.core.Evaluation;
-import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.EvaluationsMapper;
@@ -23,6 +22,7 @@ import com.sistema.notas.respository.core.EvaluationsRepository;
 import com.sistema.notas.service.core.EvaluationService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.evaluation.EvaluationSpecification;
+import com.sistema.notas.utils.DateRangeValidator;
 
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
@@ -40,24 +40,15 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public EvaluationsResponseDTO save(EvaluationRequestDTO evaluationDTO) {
-        if (evaluationDTO.startDate().isAfter(evaluationDTO.endDate())) {
-            throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        }
+        DateRangeValidator.requireValidOrder(evaluationDTO.startDate(), evaluationDTO.endDate());
 
         Period period = periodRespository.findById(evaluationDTO.periodId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe un periodo con el ID: " + evaluationDTO.periodId()));
 
-        if (evaluationDTO.startDate().isBefore(period.getStartDate())) {
-            throw new BadRequestException("La fecha de inicio de la evaluación (" + evaluationDTO.startDate() +
-                    ") no puede ser anterior al inicio del periodo (" + period.getStartDate() + ").");
-        }
-
-        // Validar fecha de fin
-        if (evaluationDTO.endDate().isAfter(period.getEndDate())) {
-            throw new BadRequestException("La fecha de cierre de la evaluación (" + evaluationDTO.endDate() +
-                    ") no puede ser posterior al fin del periodo (" + period.getEndDate() + ").");
-        }
+        DateRangeValidator.requireWithin(evaluationDTO.startDate(), evaluationDTO.endDate(),
+                period.getStartDate(), period.getEndDate(),
+                "la evaluación", "el periodo");
 
         // las evaluaciones de un periodo suman 100%
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), null);
@@ -80,25 +71,15 @@ public class EvaluationServiceImpl implements EvaluationService {
         Evaluation evaluationFind = evaluationsRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ninguna evaluación con el id: " + id));
 
-        if (evaluationDTO.startDate().isAfter(evaluationDTO.endDate())) {
-            throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        }
-
+        DateRangeValidator.requireValidOrder(evaluationDTO.startDate(), evaluationDTO.endDate());
 
         Period period = periodRespository.findById(evaluationDTO.periodId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe un periodo con el ID: " + evaluationDTO.periodId()));
 
-
-        if (evaluationDTO.startDate().isBefore(period.getStartDate())) {
-            throw new BadRequestException("La fecha de inicio de la evaluación (" + evaluationDTO.startDate() +
-                    ") no puede ser anterior al inicio del periodo (" + period.getStartDate() + ").");
-        }
-
-        if (evaluationDTO.endDate().isAfter(period.getEndDate())) {
-            throw new BadRequestException("La fecha de cierre de la evaluación (" + evaluationDTO.endDate() +
-                    ") no puede ser posterior al fin del periodo (" + period.getEndDate() + ").");
-        }
+        DateRangeValidator.requireWithin(evaluationDTO.startDate(), evaluationDTO.endDate(),
+                period.getStartDate(), period.getEndDate(),
+                "la evaluación", "el periodo");
 
         // se valida contra el periodo DESTINO (la evaluacion pudo cambiar de periodo)
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), id);

@@ -1,5 +1,6 @@
 package com.sistema.notas.respository.core;
 
+import java.time.LocalDate;
 import java.util.List;
 
 import com.sistema.notas.entity.enums.StatusEnum;
@@ -50,6 +51,14 @@ public interface EvaluationsRepository
     Double getEvaluatedPercentageByCourse(
             @Param("courseId") Integer courseId,
             @Param("status") StatusEnum status);
+
+    // Validacion inversa: evaluaciones de un periodo que quedarian fuera de su nuevo rango
+    @Query("SELECT COUNT(e) FROM Evaluation e WHERE e.period.id = :periodId " +
+            "AND (e.startDate < :startDate OR e.endDate > :endDate)")
+    long countOutsideRangeByPeriod(
+            @Param("periodId") Integer periodId,
+            @Param("startDate") LocalDate startDate,
+            @Param("endDate") LocalDate endDate);
 
     boolean existsByPeriodId(Integer periodId);
 }

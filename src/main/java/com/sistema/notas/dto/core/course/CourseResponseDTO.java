@@ -1,4 +1,5 @@
 package com.sistema.notas.dto.core.course;
+import java.time.LocalDate;
 
 import com.sistema.notas.entity.enums.StatusEnum;
 
@@ -12,6 +13,8 @@ public record CourseResponseDTO(
     Integer totalStudents,
     StatusEnum status,
     int year,
-    Double valorityUnity
+    Double valorityUnity,
+    LocalDate startDate,
+    LocalDate endDate
 ) {
-} 
+}

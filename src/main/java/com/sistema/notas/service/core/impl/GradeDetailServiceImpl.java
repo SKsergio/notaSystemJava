@@ -33,6 +33,7 @@ import com.sistema.notas.respository.catalogues.SectionRespository;
 import com.sistema.notas.service.core.GradeDetailService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.degree.GradeDetailSpecification;
+import com.sistema.notas.utils.DateRangeValidator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -55,9 +56,7 @@ public class GradeDetailServiceImpl implements GradeDetailService {
     @Override
     public GradeDetailResponseDTO save(GradeDetailRequestDTO gradeDetail) {
 
-        if (gradeDetail.startDate().isAfter(gradeDetail.endDate())){
-            throw new BadRequestException("La fecha de inicio no puede ser posterior a la fecha de fin.");
-        }
+        DateRangeValidator.requireValidOrder(gradeDetail.startDate(), gradeDetail.endDate());
 
         if (gradeDetailRepository.existsOverlappingGradeDetail(gradeDetail.degreeId(), gradeDetail.sectionId(),
                 gradeDetail.startDate(), gradeDetail.endDate())) {
@@ -91,6 +90,17 @@ public class GradeDetailServiceImpl implements GradeDetailService {
     public GradeDetailResponseDTO update(Integer id, GradeDetailRequestDTO gradeDetail) {
         GradeDetail gradeDetailFind = gradeDetailRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ningun detalle de grado con el id: " + id));
+
+        DateRangeValidator.requireValidOrder(gradeDetail.startDate(), gradeDetail.endDate());
+
+        // validacion inversa: cursos con fechas propias y periodos deben seguir dentro del nuevo rango
+        // (los cursos que heredan fechas se ajustan solos; sus periodos se cubren con la 2da consulta)
+        DateRangeValidator.requireNoChildrenOutside(
+                coursesRespository.countOutsideRangeByGradeDetail(id, gradeDetail.startDate(), gradeDetail.endDate()),
+                "cursos", gradeDetail.startDate(), gradeDetail.endDate());
+        DateRangeValidator.requireNoChildrenOutside(
+                periodRespository.countOutsideRangeByGradeDetail(id, gradeDetail.startDate(), gradeDetail.endDate()),
+                "periodos", gradeDetail.startDate(), gradeDetail.endDate());
 
         if (gradeDetailRepository.existsOverlappingGradeDetailForUpdate(
                 gradeDetail.degreeId(),

@@ -27,6 +27,8 @@ public interface  CourseMapper {
     @Mapping(source = "subject.name", target = "subjectName")
     @Mapping(source = "teacher.fullName", target = "teacherName")
     @Mapping(source = "gradeDetail.year", target = "year")
+    @Mapping(source = "effectiveStartDate", target = "startDate")
+    @Mapping(source = "effectiveEndDate", target = "endDate")
     CourseResponseDTO toResponseDTO(Course entity);
 
     // DE REQUEST A ENTITY
@@ -50,6 +52,8 @@ public interface  CourseMapper {
 
     @Mapping(source = "entity.gradeDetail.year", target = "year")
     @Mapping(source = "totalStudents", target = "totalStudents")
+    @Mapping(source = "entity.effectiveStartDate", target = "startDate")
+    @Mapping(source = "entity.effectiveEndDate", target = "endDate")
     CourseFullResponseDTO toFullResponseDTO(Course entity, Integer totalStudents, Integer availableSlots, Double evaluatedPercentage);
 
     default CatalogueSimpleResponseDTO mapSubjectToSimpleDTO(Subject subject) {

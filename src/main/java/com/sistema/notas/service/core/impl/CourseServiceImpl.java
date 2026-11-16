@@ -33,6 +33,7 @@ import com.sistema.notas.respository.core.TeacherRepository;
 import com.sistema.notas.service.core.CourseService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.course.CourseSpecification;
+import com.sistema.notas.utils.DateRangeValidator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -74,6 +75,8 @@ public class CourseServiceImpl implements CourseService {
                         () -> new ResourceNotFoundException(
                                 "No existe una detalle grado con ID: " + courseDto.gradeDetailId()));
 
+        validateDatesWithinGrade(courseDto, gradeDetail);
+
         Course entity = courseMapper.toEntity(courseDto);
 
         entity.setSubject(subject);
@@ -108,12 +111,33 @@ public class CourseServiceImpl implements CourseService {
                         () -> new ResourceNotFoundException(
                                 "No existe una detalle grado con ID: " + courseDto.gradeDetailId()));
 
+        LocalDate[] range = validateDatesWithinGrade(courseDto, gradeDetail);
+
+        DateRangeValidator.requireNoChildrenOutside(
+                periodRespository.countOutsideRangeByCourse(id, range[0], range[1]),
+                "periodos", range[0], range[1]);
+
         courseFind.setSubject(subject);
         courseFind.setTeacher(teacher);
         courseFind.setGradeDetail(gradeDetail);
 
         courseMapper.updateEntityFromDTO(courseDto, courseFind);
         return courseMapper.toResponseDTO(courseFind);
+    }
+
+    /**
+     * Resuelve las fechas efectivas del curso (las propias o, si vienen vacias, las del grado)
+     * y valida que esten dentro del rango del grado. Devuelve [inicio, fin] efectivos.
+     */
+    private LocalDate[] validateDatesWithinGrade(CourseRequestDTO courseDto, GradeDetail gradeDetail) {
+        LocalDate start = courseDto.startDate() != null ? courseDto.startDate() : gradeDetail.getStartDate();
+        LocalDate end = courseDto.endDate() != null ? courseDto.endDate() : gradeDetail.getEndDate();
+
+        DateRangeValidator.requireWithin(start, end,
+                gradeDetail.getStartDate(), gradeDetail.getEndDate(),
+                "el curso", "el grado");
+
+        return new LocalDate[]{start, end};
     }
 
     @Override
