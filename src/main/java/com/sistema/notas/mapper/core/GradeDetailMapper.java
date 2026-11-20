@@ -6,6 +6,7 @@ import com.sistema.notas.dto.core.gradeDetail.GradeDetailFullResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailRequestDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailResponseDTO;
 import com.sistema.notas.dto.core.teacher.TeacherSimpleResponseDTO;
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.entity.catalogues.Degree;
 import com.sistema.notas.entity.catalogues.Section;
 import com.sistema.notas.entity.core.GradeDetail;
@@ -38,10 +39,12 @@ public interface GradeDetailMapper {
     @Mapping(target = "tutor", ignore = true)
     void updateEntityFromDTO(GradeDetailRequestDTO requestDTO, @MappingTarget GradeDetail gradeDetail);
 
+    //sacar solo las fechas
+    DateRangeAvailableDTO toDateRangeAvailableDTO(GradeDetail gradeDetail);
 
     @Mapping(source = "section.id", target = "sectionId")
-    @Mapping(source = "degree.id", target = "tutorId")
-    @Mapping(source = "tutor.id", target = "degreeId")
+    @Mapping(source = "degree.id", target = "degreeId")
+    @Mapping(source = "tutor.id", target = "tutorId")
     GradeDetailEditResponseDTO toEditResponseDTO(GradeDetail entity);
 
     GradeDetailFullResponseDTO toFullResponseDTO(GradeDetail entity, Integer totalStudents, Integer availableSlots);

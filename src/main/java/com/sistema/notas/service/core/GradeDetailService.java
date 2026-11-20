@@ -8,6 +8,7 @@ import com.sistema.notas.dto.core.gradeDetail.GradeDetailFullResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailRequestDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.enums.StatusEnum;
 
@@ -24,4 +25,5 @@ public interface GradeDetailService {
     GradeDetailFullResponseDTO obtenerOneGradeDetail(Integer id);
     GradeDetailEditResponseDTO obtenerOneGradeDetailEdit(Integer id);
     GradeDetailResponseDTO changeGradeDetailStatus(Integer id, StatusEnum newStatus);
+    DateRangeAvailableDTO getAvailableRangeDates(Integer id);
 }

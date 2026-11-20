@@ -19,6 +19,7 @@ import com.sistema.notas.dto.core.gradeDetail.GradeDetailFullResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailRequestDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Degree;
 import com.sistema.notas.entity.catalogues.Section;
@@ -214,6 +215,14 @@ public class GradeDetailServiceImpl implements GradeDetailService {
         gradeDetailRepository.save(gradeFind);
 
         return gradeDetailMapper.toResponse(gradeFind);
+    }
+
+    @Override
+    public DateRangeAvailableDTO getAvailableRangeDates(Integer id) {
+        GradeDetail gradeDetailFind = gradeDetailRepository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("No existe ningun detalle de grado con el id: " + id));
+
+        return gradeDetailMapper.toDateRangeAvailableDTO(gradeDetailFind);
     }
 
 }

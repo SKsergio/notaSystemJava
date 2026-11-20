@@ -14,6 +14,7 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Period;
 import com.sistema.notas.entity.catalogues.Subject;
@@ -235,6 +236,12 @@ public class CourseServiceImpl implements CourseService {
         remaining = Math.max(0.0, remaining);
 
         return new AvailablePercentageResponseDTO(remaining);
+    }
+
+    @Override
+    public DateRangeAvailableDTO getAvailableRangeDates(Integer id) {
+        // TODO Auto-generated method stub
+        throw new UnsupportedOperationException("Unimplemented method 'getAvailableRangeDates'");
     }
 
 }

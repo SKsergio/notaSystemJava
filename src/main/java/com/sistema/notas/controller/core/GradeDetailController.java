@@ -9,6 +9,7 @@ import com.sistema.notas.dto.core.gradeDetail.GradeDetailFullResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailRequestDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailResponseDTO;
 import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.core.GradeDetailService;
@@ -76,6 +77,13 @@ public class GradeDetailController {
     @GetMapping("/{id}")
     public ResponseEntity<GradeDetailFullResponseDTO> getGradeDetail(@PathVariable Integer id) {
         GradeDetailFullResponseDTO responseDTO = gradeDetailService.obtenerOneGradeDetail(id);
+        return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
+    }
+
+    //OBTENER rango de fechas
+    @GetMapping("/range-dates/{id}")
+    public ResponseEntity<DateRangeAvailableDTO> getAvailableRangeDates(@PathVariable Integer id) {
+        DateRangeAvailableDTO responseDTO = gradeDetailService.getAvailableRangeDates(id);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
