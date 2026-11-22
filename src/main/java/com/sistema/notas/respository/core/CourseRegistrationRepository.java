@@ -76,6 +76,8 @@ public interface CourseRegistrationRepository
 
         Integer countByCourseIdAndStatus(Integer courseId, EnrollmentStatus status);
 
+        boolean existsByCourseId(Integer courseId);
+
         Page<CourseRegistration> findByCourseId(Integer courseId, Pageable pageable);
 
 }

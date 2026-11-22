@@ -9,10 +9,6 @@ import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.enums.StatusEnum;
 
 public interface CourseService {
-    //funcion para aprobarCurso por alumno
-    //funcion para reprobarse
-    //funcion para evaluar notas por curso
-    //funcion para dar por finalizado
 
     CourseResponseDTO save(CourseRequestDTO courseDto);
     CourseResponseDTO update(Integer id, CourseRequestDTO courseDto);

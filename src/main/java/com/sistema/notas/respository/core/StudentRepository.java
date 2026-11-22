@@ -9,4 +9,8 @@ public interface StudentRepository extends JpaRepository<Student, Integer>, JpaS
     boolean existsByEmail(String email);
 
     boolean existsByEmailAndIdNot(String email, Integer id);
+
+    boolean existsByCarnet(String carnet);
+
+    boolean existsByCarnetAndIdNot(String carnet, Integer id);
 }

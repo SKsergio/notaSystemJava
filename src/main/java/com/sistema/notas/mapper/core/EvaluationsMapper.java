@@ -41,7 +41,8 @@ public interface EvaluationsMapper {
     default PeriodSimpleResponseDto mapPeriodToSimpleDTO(Period period) {
         if (period == null)
             return null;
-        return new PeriodSimpleResponseDto(period.getId(), period.getStartDate(), period.getEndDate());
+        return new PeriodSimpleResponseDto(period.getId(), period.getName(), period.getStartDate(),
+                period.getEndDate(), period.getCourse().getId());
     }
 
     default CourseSimpleResponseDTO mapCourseToSimpleDTo(Course course) {

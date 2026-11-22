@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.core.CourseService;
@@ -67,7 +68,6 @@ public class CourseController {
         return ResponseEntity.noContent().build();
     }
 
-    // cambiar para usar el mapping
     @GetMapping("/{id}")
     public ResponseEntity<CourseFullResponseDTO> getOneCourse(@PathVariable Integer id) {
         CourseFullResponseDTO responseDTO = courseService.obtenerOneCourse(id);
@@ -80,7 +80,11 @@ public class CourseController {
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
-    // Ejemplo conceptual en el controlador
+    @GetMapping("/range-dates/{id}")
+    public ResponseEntity<DateRangeAvailableDTO> getAvailableRangeDates(@PathVariable Integer id) {
+        return ResponseEntity.ok(courseService.getAvailableRangeDates(id));
+    }
+
     @PatchMapping("status/{id}")
     public ResponseEntity<CourseResponseDTO> changeStatus(
             @PathVariable Integer id,

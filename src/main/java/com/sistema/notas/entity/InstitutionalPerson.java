@@ -12,7 +12,9 @@ import lombok.EqualsAndHashCode;
 import java.time.Period;
 
 @Entity
-@Table(name = "people")
+@Table(name = "people", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_people_tenant_dui_active", columnNames = {"tenant_id", "dui", "active_key"})
+})
 @Inheritance(strategy = InheritanceType.JOINED)
 @Getter @Setter
 @NoArgsConstructor
@@ -52,8 +54,12 @@ public class InstitutionalPerson extends AuditableEntity{
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
 
-    @Column(name = "dui", nullable = true, unique = true, length = 10)
+    @Column(name = "dui", nullable = true, length = 10)
     private String dui;
+
+    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
+    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
 
     @Transient
     public Integer getAge() {

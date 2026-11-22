@@ -1,5 +1,8 @@
 package com.sistema.notas.service.catalogue;
 
+import com.sistema.notas.dto.catalogues.GeneratePeriodsRequestDTO;
+import com.sistema.notas.dto.catalogues.GeneratePeriodsResponseDTO;
+import com.sistema.notas.dto.catalogues.PeriodByCycleSubjectResponseDTO;
 import com.sistema.notas.dto.catalogues.PeriodRequestDTO;
 import com.sistema.notas.dto.catalogues.PeriodResponseDTO;
 import com.sistema.notas.dto.catalogues.PeriodResponseEditDto;
@@ -17,10 +20,14 @@ public interface PeriodService {
 
     void delete(Integer id);
 
-    PaginateResponse<PeriodResponseDTO> obtenerPeriodsPaginados(int page, int size, LocalDate fromDate, LocalDate  toDate);
+    PaginateResponse<PeriodResponseDTO> obtenerPeriodsPaginados(int page, int size, String search, Integer courseId,
+                                                               LocalDate fromDate, LocalDate toDate);
 
-    List<PeriodSimpleResponseDto> listartoSelects();
+    List<PeriodSimpleResponseDto> listartoSelects(Integer courseId);
+
+    GeneratePeriodsResponseDTO generateForCycle(GeneratePeriodsRequestDTO request);
     List<PeriodSimpleResponseDto> periodsByGrades(Integer gradeDetailId);
+    List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer gradeDetailId, Integer subjectId);
 
     PeriodResponseDTO obtenerPeriod(Integer id);
     PeriodResponseEditDto obtenerPeriodEdit(Integer id);

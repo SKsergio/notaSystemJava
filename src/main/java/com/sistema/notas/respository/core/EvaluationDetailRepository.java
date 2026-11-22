@@ -13,6 +13,8 @@ public interface EvaluationDetailRepository extends JpaRepository<EvaluationDeta
 
     boolean existsByStudentIdAndEvaluationId(Integer studentId, Integer evaluationId);
 
+    boolean existsByEvaluationId(Integer evaluationId);
+
     // 1. Devuelve los IDs de los alumnos que YA están en este cursi exacto
     @Query("SELECT ed.student.id FROM EvaluationDetail ed " + "WHERE ed.evaluation.id = :evaluationId " + "AND ed.student.id IN :studentIds")
     List<Integer> findDuplicatedStudentIdsInEvaluation(

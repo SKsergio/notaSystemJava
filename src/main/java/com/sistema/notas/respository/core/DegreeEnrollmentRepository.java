@@ -104,4 +104,6 @@ public interface DegreeEnrollmentRepository
 
     Page<DegreeEnrollment> findByGradeDetailId(Integer gradeDetailId, Pageable pageable);
 
+
+    boolean existsByGradeDetailId(Integer gradeDetailId);
 }

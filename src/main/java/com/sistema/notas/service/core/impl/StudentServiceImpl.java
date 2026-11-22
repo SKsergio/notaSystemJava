@@ -55,6 +55,11 @@ public class StudentServiceImpl implements StudentService {
                     "Ya hay una persona registrada con el correo: " + studentRequestDTO.email());
         }
 
+        if (studentRepository.existsByCarnet(studentRequestDTO.carnet())) {
+            throw new BadRequestException(
+                    "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
+        }
+
         Student entity = studentMapper.toEntity(studentRequestDTO);
 
         if (studentRequestDTO.photo() != null && !studentRequestDTO.photo().isEmpty()) {
@@ -79,6 +84,11 @@ public class StudentServiceImpl implements StudentService {
         if (personRepository.existsByEmailAndIdNot(studentRequestDTO.email(), id)) {
             throw new BadRequestException(
                     "Ya hay un estudiante Registrado con el correo: " + studentRequestDTO.email());
+        }
+
+        if (studentRepository.existsByCarnetAndIdNot(studentRequestDTO.carnet(), id)) {
+            throw new BadRequestException(
+                    "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
         }
 
         studentMapper.updateEntityFromDTO(studentRequestDTO, studentFind);

@@ -10,7 +10,10 @@ public class AbstractCatalogo extends AuditableEntity{
     @Column(name = "name", length = 100, nullable = false)
     protected String name;
 
-    @Column(name = "code", nullable = false, length = 25, unique = true)
+    @Column(name = "code", nullable = false, length = 25)
     protected String code;
+
+    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
     protected boolean active = true;
 }

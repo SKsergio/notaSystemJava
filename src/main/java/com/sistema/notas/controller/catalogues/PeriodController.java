@@ -33,16 +33,24 @@ public class PeriodController {
     public ResponseEntity<PaginateResponse<PeriodResponseDTO>> getPeriods(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer courseId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate){
         return ResponseEntity.ok(
-                periodService.obtenerPeriodsPaginados(page, size, fromDate, toDate ));
+                periodService.obtenerPeriodsPaginados(page, size, search, courseId, fromDate, toDate));
     }
 
+    // courseId opcional: sin el trae los periodos de todos los cursos
     @GetMapping("all")
-    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods() {
-        return ResponseEntity.status(HttpStatus.OK).body(periodService.listartoSelects());
+    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods(@RequestParam(required = false) Integer courseId) {
+        return ResponseEntity.status(HttpStatus.OK).body(periodService.listartoSelects(courseId));
+    }
+
+    @PostMapping("generate-by-cycle")
+    public ResponseEntity<GeneratePeriodsResponseDTO> generateForCycle(
+            @Valid @RequestBody GeneratePeriodsRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(periodService.generateForCycle(request));
     }
 
     @GetMapping("allByGrade/{gradeDetailId}")
@@ -50,6 +58,13 @@ public class PeriodController {
             @PathVariable Integer gradeDetailId
     ) {
         return ResponseEntity.ok(periodService.periodsByGrades(gradeDetailId));
+    }
+
+    @GetMapping("by-cycle-subject")
+    public ResponseEntity<List<PeriodByCycleSubjectResponseDTO>> getPeriodsByCycleAndSubject(
+            @RequestParam Integer gradeDetailId,
+            @RequestParam Integer subjectId) {
+        return ResponseEntity.ok(periodService.periodsByCycleAndSubject(gradeDetailId, subjectId));
     }
 
     @GetMapping("edit/{id}")

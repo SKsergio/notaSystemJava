@@ -19,6 +19,6 @@ import lombok.Setter;
 @EqualsAndHashCode(callSuper = true)
 @PrimaryKeyJoinColumn(name = "id")
 public class Student extends InstitutionalPerson{
-    @Column(name ="carnet", nullable = false, length = 10, unique = true)
+    @Column(name ="carnet", nullable = false, length = 10)
     private String carnet;
 }

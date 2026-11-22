@@ -15,9 +15,11 @@ import org.springframework.stereotype.Service;
 
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.core.Evaluation;
+import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.EvaluationsMapper;
+import com.sistema.notas.respository.core.EvaluationDetailRepository;
 import com.sistema.notas.respository.core.EvaluationsRepository;
 import com.sistema.notas.service.core.EvaluationService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
@@ -37,14 +39,18 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     // relaciones
     private final PeriodRespository periodRespository;
+    private final EvaluationDetailRepository evaluationDetailRepository;
 
     @Override
+    @Transactional
     public EvaluationsResponseDTO save(EvaluationRequestDTO evaluationDTO) {
         DateRangeValidator.requireValidOrder(evaluationDTO.startDate(), evaluationDTO.endDate());
 
         Period period = periodRespository.findById(evaluationDTO.periodId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe un periodo con el ID: " + evaluationDTO.periodId()));
+
+        requirePeriodOpen(period);
 
         DateRangeValidator.requireWithin(evaluationDTO.startDate(), evaluationDTO.endDate(),
                 period.getStartDate(), period.getEndDate(),
@@ -54,7 +60,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), null);
         if (currentAccumulated + evaluationDTO.percentage() > 100.0) {
             double remaining = 100.0 - currentAccumulated;
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "No se puede crear la evaluación. El periodo solo tiene un " + remaining + "% disponible.");
         }
 
@@ -71,11 +77,23 @@ public class EvaluationServiceImpl implements EvaluationService {
         Evaluation evaluationFind = evaluationsRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ninguna evaluación con el id: " + id));
 
+        requireEvaluationOpen(evaluationFind);
+        requirePeriodOpen(evaluationFind.getPeriod());
+
         DateRangeValidator.requireValidOrder(evaluationDTO.startDate(), evaluationDTO.endDate());
 
         Period period = periodRespository.findById(evaluationDTO.periodId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe un periodo con el ID: " + evaluationDTO.periodId()));
+
+        // Se permite mover la evaluacion a otro periodo (ej. se registro en el trimestre equivocado),
+        // pero solo dentro del mismo curso: sus notas son de los alumnos inscritos en ese curso.
+        if (!period.getId().equals(evaluationFind.getPeriod().getId())) {
+            if (!period.getCourse().getId().equals(evaluationFind.getPeriod().getCourse().getId())) {
+                throw new BadRequestException("No se puede mover la evaluación a un periodo de otro curso.");
+            }
+            requirePeriodOpen(period);
+        }
 
         DateRangeValidator.requireWithin(evaluationDTO.startDate(), evaluationDTO.endDate(),
                 period.getStartDate(), period.getEndDate(),
@@ -85,7 +103,7 @@ public class EvaluationServiceImpl implements EvaluationService {
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), id);
         if (currentAccumulated + evaluationDTO.percentage() > 100.0) {
             double remaining = 100.0 - currentAccumulated;
-            throw new IllegalArgumentException(
+            throw new BadRequestException(
                     "No se puede actualizar la evaluación. El periodo solo tiene un " + remaining + "% disponible.");
         }
 
@@ -95,11 +113,33 @@ public class EvaluationServiceImpl implements EvaluationService {
     }
 
     @Override
+    @Transactional
     public void delete(Integer id) {
         Evaluation evaluationFind = evaluationsRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ninguna evaluación con el id: " + id));
 
+        requirePeriodOpen(evaluationFind.getPeriod());
+
+        if (evaluationDetailRepository.existsByEvaluationId(id)) {
+            throw new BadRequestException("No se puede eliminar la evaluación porque ya tiene notas registradas.");
+        }
+
         evaluationsRepository.delete(evaluationFind);
+    }
+
+    // Crear, editar o eliminar evaluaciones cambia la ponderacion del periodo: solo con el periodo abierto
+    private void requirePeriodOpen(Period period) {
+        if (period.getStatus() != StatusEnum.OPEN) {
+            throw new BadRequestException(
+                    "El periodo está en estado " + period.getStatus() + ". Solo se pueden modificar evaluaciones de un periodo abierto.");
+        }
+    }
+
+    private void requireEvaluationOpen(Evaluation evaluation) {
+        if (evaluation.getStatus() != StatusEnum.OPEN) {
+            throw new BadRequestException(
+                    "La evaluación está en estado " + evaluation.getStatus() + ". Solo se puede modificar una evaluación abierta.");
+        }
     }
 
     @Override
@@ -148,6 +188,12 @@ public class EvaluationServiceImpl implements EvaluationService {
         if (evaluationFind.getStatus().equals(status)) {
             return evaluationsMapper.toResponseDTO(evaluationFind);
         }
+
+        // con el periodo cerrado sus evaluaciones quedan congeladas (se cerraron en cascada)
+        if (evaluationFind.getPeriod().getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede cambiar el estado de la evaluación porque su periodo está cerrado. Reabra el periodo primero.");
+        }
+
         evaluationFind.setStatus(status);
         return evaluationsMapper.toResponseDTO(evaluationFind);
     }

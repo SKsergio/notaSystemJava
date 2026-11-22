@@ -69,7 +69,18 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
 
     List<Period> findByCourseId(Integer courseId);
 
-    List<Period> findByCourseGradeDetailId(Integer gradeDetailId);
+    boolean existsByCourseId(Integer courseId);
+
+    List<Period> findByCourseGradeDetailIdOrderByStartDateAsc(Integer gradeDetailId);
+
+    List<Period> findByCourseIdOrderByStartDateAsc(Integer courseId);
+
+    boolean existsByCourseIdAndNameIgnoreCase(Integer courseId, String name);
+
+    boolean existsByCourseIdAndNameIgnoreCaseAndIdNot(Integer courseId, String name, Integer id);
+
+    // Ciclo + Materia identifican un unico curso (unique grade_detail_id + subject_id)
+    List<Period> findByCourseGradeDetailIdAndCourseSubjectIdOrderByStartDateAsc(Integer gradeDetailId, Integer subjectId);
 
     List<Period> findByStatus(Integer status);
 

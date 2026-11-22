@@ -18,9 +18,10 @@ import com.sistema.notas.entity.catalogues.Subject;
 
 
 @Entity
-@Table(name = "courses", 
+@Table(name = "courses",
     uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"grade_detail_id", "subject_id"})
+        @UniqueConstraint(name = "uk_courses_grade_subject_active",
+                columnNames = {"grade_detail_id", "subject_id", "active_key"})
     }
 )
 @Getter @Setter
@@ -29,6 +30,10 @@ import com.sistema.notas.entity.catalogues.Subject;
 @SQLDelete(sql = "UPDATE courses SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class Course extends AuditableEntity{
+    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
+    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
+
     @Column(name = "valoraty_unity")
     private double valorityUnity;
 

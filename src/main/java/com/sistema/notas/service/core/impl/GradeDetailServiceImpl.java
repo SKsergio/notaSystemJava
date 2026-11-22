@@ -34,6 +34,7 @@ import com.sistema.notas.respository.catalogues.SectionRespository;
 import com.sistema.notas.service.core.GradeDetailService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.degree.GradeDetailSpecification;
+import com.sistema.notas.utils.AcademicClosureValidator;
 import com.sistema.notas.utils.DateRangeValidator;
 
 import lombok.RequiredArgsConstructor;
@@ -53,6 +54,7 @@ public class GradeDetailServiceImpl implements GradeDetailService {
     private final CoursesRespository coursesRespository;
     private final DegreeEnrollmentRepository  degreeEnrollmentRepository;
     private final PeriodRespository periodRespository;
+    private final AcademicClosureValidator academicClosureValidator;
 
     @Override
     public GradeDetailResponseDTO save(GradeDetailRequestDTO gradeDetail) {
@@ -137,6 +139,18 @@ public class GradeDetailServiceImpl implements GradeDetailService {
         GradeDetail gradeDetailFind = gradeDetailRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ningun detalle de grado con el id: " + id));
 
+        if (gradeDetailFind.getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede eliminar un ciclo cerrado.");
+        }
+
+        if (coursesRespository.existsByGradeDetailId(id)) {
+            throw new BadRequestException("No se puede eliminar el ciclo porque tiene cursos registrados. Elimínelos primero.");
+        }
+
+        if (degreeEnrollmentRepository.existsByGradeDetailId(id)) {
+            throw new BadRequestException("No se puede eliminar el ciclo porque tiene estudiantes matriculados. Retírelos primero.");
+        }
+
         gradeDetailRepository.delete(gradeDetailFind);
     }
 
@@ -205,6 +219,8 @@ public class GradeDetailServiceImpl implements GradeDetailService {
 
         //completar grados
         if (status.equals(StatusEnum.CLOSED)) {
+            // cerrar el ciclo cierra todos sus cursos en cascada: cada uno debe estar completo
+            academicClosureValidator.requireGradeDetailReadyToClose(id);
             degreeEnrollmentRepository.finalizeEnrollmentsByGradeDetail(id, EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED);
         }
 

@@ -7,6 +7,7 @@ import com.sistema.notas.entity.enums.StatusEnum;
 
 public record PeriodResponseEditDto(
      Integer id,
+        String name,
         LocalDateTime createdAt,
         StatusEnum status,
         LocalDate startDate,

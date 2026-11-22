@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 public record PeriodResponseDTO(
         Integer id,
+        String name,
         LocalDateTime createdAt,
         StatusEnum status,
         LocalDate startDate,
