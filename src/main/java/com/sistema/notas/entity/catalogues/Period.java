@@ -21,7 +21,6 @@ import java.time.LocalDate;
 @SQLDelete(sql = "UPDATE periods SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class Period extends AuditableEntity {
-    // Nombre visible del periodo (ej. "Trimestre I"); unico dentro del curso, se valida en PeriodServiceImpl
     @Column(name = "name", length = 50, nullable = false)
     private String name;
 

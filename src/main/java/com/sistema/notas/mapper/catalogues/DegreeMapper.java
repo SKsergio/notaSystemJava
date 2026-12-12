@@ -1,18 +1,26 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.CatalogueResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
 import com.sistema.notas.entity.catalogues.Degree;
-import org.springframework.stereotype.Component;
+import org.mapstruct.*;
 
-@Component
-public class DegreeMapper {
-    public CatalogueResponseDTO toDTO(Degree degree){
+@Mapper(
+        componentModel = MappingConstants.ComponentModel.SPRING,
+        unmappedTargetPolicy = ReportingPolicy.IGNORE
+)
+public interface DegreeMapper {
 
-        return new CatalogueResponseDTO(
-                degree.getId(),
-                degree.getName(),
-                degree.getCode(),
-                degree.getCreatedAt()
-        );
-    }
+    @Mapping(source = "educationLevel.name", target = "educationLevelName")
+    DegreeResponseDTO toResponseDTO(Degree entity);
+
+    @Mapping(source = "educationLevel.id", target = "educationLevelId")
+    DegreeEditResponseDTO toEditResponseDTO(Degree entity);
+
+    @Mapping(target = "educationLevel", ignore = true)
+    Degree toEntity(DegreeRequestDTO requestDTO);
+
+    @Mapping(target = "educationLevel", ignore = true)
+    void updateEntityFromDTO(DegreeRequestDTO requestDTO, @MappingTarget Degree entity);
 }

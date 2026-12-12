@@ -1,8 +1,9 @@
 package com.sistema.notas.service.catalogue;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.CatalogueRequestDto;
-import com.sistema.notas.dto.catalogues.CatalogueResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Degree;
 
@@ -11,18 +12,21 @@ import java.util.List;
 import java.util.Optional;
 
 public interface DegreeService {
-    CatalogueResponseDTO save(CatalogueRequestDto degree);
+    DegreeResponseDTO save(DegreeRequestDTO degree);
 
-    CatalogueResponseDTO update(Integer id, CatalogueRequestDto degree);
+    DegreeResponseDTO update(Integer id, DegreeRequestDTO degree);
 
     void delete(Integer id);
 
-    PaginateResponse<CatalogueResponseDTO> obtenerGradosPaginados(int page, int size, String search,
-            LocalDate  fromDate, LocalDate  toDate);
+    PaginateResponse<DegreeResponseDTO> obtenerGradosPaginados(int page, int size, String search, Integer educationLevelId,
+            LocalDate fromDate, LocalDate toDate);
 
-    List<CatalogueSimpleResponseDTO> obtenerGradosParaSelect();
+    // educationLevelId opcional: sin el trae todos los grados
+    List<CatalogueSimpleResponseDTO> obtenerGradosParaSelect(Integer educationLevelId);
 
-    CatalogueResponseDTO findById(Integer id);
+    DegreeResponseDTO findById(Integer id);
+
+    DegreeEditResponseDTO findEditById(Integer id);
 
     Optional<Degree> findByName(String name);
 

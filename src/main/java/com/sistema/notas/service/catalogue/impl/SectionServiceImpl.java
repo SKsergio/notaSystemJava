@@ -9,7 +9,6 @@ import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.catalogues.CatalogueMapper;
-import com.sistema.notas.mapper.catalogues.SectionMapper;
 import com.sistema.notas.respository.catalogues.SectionRespository;
 import com.sistema.notas.respository.core.GradeDetailRepository;
 import com.sistema.notas.service.catalogue.SectionService;
@@ -33,7 +32,6 @@ public class SectionServiceImpl implements SectionService {
     private final SectionRespository sectionRespository;
     private final CatalogueMapper catalogueMapper;
     private final PageMapper pageMapper;
-    private final SectionMapper sectionMapper;
 
     //RELACIONES
     private final GradeDetailRepository gradeDetailRepository;
@@ -96,7 +94,7 @@ public class SectionServiceImpl implements SectionService {
 
         return  pageMapper.toPaginateResponse(
                 result,
-                sectionMapper::toDTO
+                catalogueMapper::toResponse
         );
     }
 

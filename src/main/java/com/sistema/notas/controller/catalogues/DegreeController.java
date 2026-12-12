@@ -1,8 +1,9 @@
 package com.sistema.notas.controller.catalogues;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.CatalogueRequestDto;
-import com.sistema.notas.dto.catalogues.CatalogueResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.service.catalogue.DegreeService;
 import lombok.RequiredArgsConstructor;
@@ -19,37 +20,41 @@ import java.util.List;
 @RequestMapping("api/catalogue/degrees")
 @RequiredArgsConstructor
 public class DegreeController {
-    // inyectamos el servicio
     private final DegreeService degreeService;
 
     @PostMapping
-    public ResponseEntity<CatalogueResponseDTO> createDegree(@Validated @RequestBody CatalogueRequestDto degreeDto) {
+    public ResponseEntity<DegreeResponseDTO> createDegree(@Validated @RequestBody DegreeRequestDTO degreeDto) {
         return ResponseEntity.status(HttpStatus.CREATED).body(degreeService.save(degreeDto));
     }
 
-    // or definir el futuro de esta fuuncion
+    // educationLevelId opcional: sin el trae todos los grados
     @GetMapping("all")
-    public ResponseEntity<List<CatalogueSimpleResponseDTO>> getAllDegrees() {
-        return ResponseEntity.status(HttpStatus.OK).body(degreeService.obtenerGradosParaSelect());
+    public ResponseEntity<List<CatalogueSimpleResponseDTO>> getAllDegrees(@RequestParam(required = false) Integer educationLevelId) {
+        return ResponseEntity.ok(degreeService.obtenerGradosParaSelect(educationLevelId));
     }
 
     @GetMapping
-    public ResponseEntity<PaginateResponse<CatalogueResponseDTO>> getDegrees(
+    public ResponseEntity<PaginateResponse<DegreeResponseDTO>> getDegrees(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
-
+            @RequestParam(required = false) Integer educationLevelId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(
-                degreeService.obtenerGradosPaginados(page, size, search, fromDate, toDate ));
+                degreeService.obtenerGradosPaginados(page, size, search, educationLevelId, fromDate, toDate));
+    }
+
+    @GetMapping("edit/{id}")
+    public ResponseEntity<DegreeEditResponseDTO> getDegreeEdit(@PathVariable Integer id) {
+        return ResponseEntity.ok(degreeService.findEditById(id));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<CatalogueResponseDTO> UpdateDegree(
-            @Validated @RequestBody CatalogueRequestDto degreeDto,
+    public ResponseEntity<DegreeResponseDTO> updateDegree(
+            @Validated @RequestBody DegreeRequestDTO degreeDto,
             @PathVariable Integer id) {
-        return ResponseEntity.status(HttpStatus.OK).body(degreeService.update(id, degreeDto));
+        return ResponseEntity.ok(degreeService.update(id, degreeDto));
     }
 
     @DeleteMapping("/{id}")
@@ -58,10 +63,8 @@ public class DegreeController {
         return ResponseEntity.noContent().build();
     }
 
-    // cambiar para usar el mapping
     @GetMapping("/{id}")
-    public ResponseEntity<CatalogueResponseDTO> getDegree(@PathVariable Integer id) {
-        CatalogueResponseDTO responseDTO = degreeService.findById(id);
-        return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
+    public ResponseEntity<DegreeResponseDTO> getDegree(@PathVariable Integer id) {
+        return ResponseEntity.ok(degreeService.findById(id));
     }
 }
