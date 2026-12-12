@@ -28,7 +28,7 @@ public class GlobalAuditableEntity {
     @Column(name = "created_at", updatable = false)
     protected LocalDateTime createdAt;
 
-    @Column(nullable = false, columnDefinition = "TINYINT(1) DEFAULT 1")
+    @Column(nullable = false)
     protected boolean active = true;
 
     @LastModifiedDate

@@ -13,7 +13,7 @@ public class AbstractCatalogo extends AuditableEntity{
     @Column(name = "code", nullable = false, length = 25)
     protected String code;
 
+    // Solo existe para la restriccion unica de Degree/Section/Subject (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
     @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
     private Integer activeKey;
-    protected boolean active = true;
 }

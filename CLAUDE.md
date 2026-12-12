@@ -19,9 +19,11 @@ Use the Maven wrapper; JDK 21 is required.
 ./mvnw test -Dtest=NotasApplicationTests  # single test class (append #method for one method)
 ```
 
-There is no linter configured. The only test is a `@SpringBootTest` context-load test, so it needs a reachable MySQL.
+There is no linter configured. The only test is a `@SpringBootTest` context-load test, so it needs a reachable PostgreSQL.
 
-**Database:** MySQL 8 on `localhost:3306`. Create the schema once with `CREATE DATABASE NOTA_SYSTEM;`. Hibernate creates the tables. `application.properties` currently uses `ddl-auto=update`; the README still says `create`, which would wipe data on each restart. Config comes from env vars with dev defaults: `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (must be ≥32 chars or startup fails), `JWT_EXPIRATION_MS`, `JWT_ISSUER`, `ADMIN_EMAIL`, `ADMIN_PASSWORD`. On startup, `config/seeders/DatabaseSeeder` runs, in this order: tenant seeder, then roles and permissions, then the bootstrap superadmin (default `admin@notas.local` / `Admin123!`).
+**Database:** PostgreSQL 16. `docker compose up -d --build` starts both the `db` (Postgres, database `sirio_system`, volume `pgdata`) and `app` (multi-stage `Dockerfile`, built with `-DskipTests`, photos in volume `uploads`) services; the container creates the database and Hibernate creates the tables. Without Docker, create the database once with `CREATE DATABASE sirio_system;` (or run only `docker compose up -d db`). `ddl-auto` comes from `DDL_AUTO` (default `update`); never use `create` where data matters, since it wipes the schema on each restart. Config is read from env vars, and `application.properties` also imports a root `.env` file (copy `.env.example`; `.env` is gitignored). `DB_URL`, `DB_USERNAME`, `DB_PASSWORD`, `JWT_SECRET` (must be ≥32 chars or startup fails), `ADMIN_EMAIL` and `ADMIN_PASSWORD` have **no defaults**; optional ones are `DDL_AUTO`, `SHOW_SQL`, `PHOTO_DIR`, `JWT_EXPIRATION_MS`, `JWT_ISSUER`. In Docker, compose overrides `DB_URL` to use host `db` instead of `localhost`. On startup, `config/seeders/DatabaseSeeder` runs, in this order: tenant seeder, then roles and permissions, then the bootstrap superadmin (`ADMIN_EMAIL` / `ADMIN_PASSWORD`).
+
+Soft-deletable entities with UNIQUE constraints (`Course`, `EvaluationDetail`, `InstitutionalPerson`, and the catalogues via `AbstractCatalogo`) include a generated `active_key` column (`AuditableEntity.ACTIVE_KEY_DEFINITION`: 1 when active, NULL when deleted) in the constraint, so deleted rows don't block re-creating them. It is Postgres SQL, so keep it in sync if the database changes. `@SQLDelete`/`@SQLRestriction` must use `true`/`false`, not `1`/`0`, because Postgres booleans are strict.
 
 ## Architecture
 

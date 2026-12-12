@@ -11,7 +11,8 @@ misma instalación, aislados por `tenant_id` vía Hibernate `@TenantId`).
 |---|---|---|
 | **JDK** | **21** | Obligatorio. El proyecto no compila con Java 8/11/17. Verifica con `java -version`. Si tu `JAVA_HOME`/PATH apunta a otra versión, instala JDK 21 (ej. Temurin/Oracle) y ajusta `JAVA_HOME` antes de compilar. |
 | **Maven** | 3.9.x | No es obligatorio instalarlo aparte: el repo incluye el wrapper (`mvnw` / `mvnw.cmd`), que descarga Maven 3.9.14 automáticamente la primera vez. |
-| **MySQL** | 8.x | Puede ser el MySQL/MariaDB que trae **XAMPP**, o una instalación aparte. Debe estar corriendo en `localhost:3306` (o ajustar la URL, ver sección 3). |
+| **Docker** + Docker Compose | reciente | Forma recomendada: levanta PostgreSQL y el backend con un solo comando (ver sección 5). |
+| **PostgreSQL** | 16.x | Solo si corres el backend sin Docker. Debe estar en `localhost:5432` (o ajustar `DB_URL`, ver sección 4). |
 | **Git** | cualquiera | Para clonar el repositorio. |
 
 No se necesita Node/npm — este repositorio es solo el backend (no hay frontend aquí).
@@ -35,45 +36,73 @@ cd notaSystemJava
 
 ## 3. Base de datos
 
-Hibernate (`spring.jpa.hibernate.ddl-auto=create`) crea las **tablas** automáticamente al arrancar, pero **no crea
-la base de datos en sí**. Hay que crearla una sola vez, manualmente:
+Se usa **PostgreSQL 16**. Hibernate (`spring.jpa.hibernate.ddl-auto=update` por defecto) crea y actualiza las
+**tablas** al arrancar, pero **no crea la base de datos en sí**.
 
-```sql
-CREATE DATABASE NOTA_SYSTEM;
-```
+- **Con Docker** (sección 5) no hay que hacer nada: el contenedor `db` crea la base `sirio_system` la primera vez y
+  guarda los datos en el volumen `pgdata`.
+- **Sin Docker**, créala una sola vez a mano:
 
-(desde phpMyAdmin de XAMPP, MySQL Workbench, o `mysql -u root -p -e "CREATE DATABASE NOTA_SYSTEM;"`)
+  ```bash
+  psql -U postgres -c "CREATE DATABASE sirio_system;"
+  ```
 
-> ⚠️ **Importante**: con `ddl-auto=create`, **cada reinicio del backend borra y recrea todo el schema desde cero**
-> (pensado para desarrollo). No uses esta configuración en un ambiente donde los datos deban persistir entre
-> reinicios sin cambiarla antes a `update`/`validate`.
+> ⚠️ **Importante**: no pongas `DDL_AUTO=create` donde haya datos que conservar: **cada reinicio borraría y
+> recrearía todo el schema**. Usa `update` en desarrollo y `validate` en producción.
+
+> Al primer arranque verás warnings como `constraint "..." does not exist, skipping`. Son normales: Hibernate intenta
+> borrar restricciones que aún no existen antes de crearlas.
 
 ---
 
 ## 4. Configuración (variables de entorno)
 
-Todo tiene un valor por defecto en `src/main/resources/application.properties`, pensado para correr local sin
-configurar nada. Para producción o para cambiar credenciales, define estas variables de entorno:
+La configuración se lee de variables de entorno. Para desarrollo, copia la plantilla y completa los valores:
 
-| Variable | Default (dev) | Descripción |
-|---|---|---|
-| `DB_URL` | `jdbc:mysql://localhost:3306/NOTA_SYSTEM?serverTimezone=UTC` | URL JDBC de la base de datos |
-| `DB_USERNAME` | `root` | Usuario de MySQL |
-| `DB_PASSWORD` | `pass123` | Contraseña de MySQL |
-| `JWT_SECRET` | *(valor de ejemplo en el properties)* | Secreto HMAC-SHA256 para firmar los JWT. **Debe tener al menos 32 caracteres** — la app falla al arrancar si es más corto. Cambialo en cualquier ambiente real. |
-| `JWT_EXPIRATION_MS` | `86400000` (24h) | Tiempo de vida del token en milisegundos |
-| `JWT_ISSUER` | `notas-system` | Claim `iss` del JWT |
-| `ADMIN_EMAIL` | `admin@notas.local` | Correo del usuario administrador/superadmin inicial (creado automáticamente al primer arranque) |
-| `ADMIN_PASSWORD` | `Admin123!` | Contraseña del administrador inicial |
+```bash
+cp .env.example .env
+```
 
-Puedes exportarlas en tu shell antes de correr el proyecto, o crear un archivo de entorno según cómo lo despliegues
-(el proyecto no incluye `.env` ni perfiles Spring adicionales por ahora).
+`application.properties` importa ese `.env` de la raíz del proyecto (`spring.config.import=optional:file:.env[.properties]`)
+y `docker-compose.yml` también lo lee. **No subas `.env` al repositorio** (ya está en `.gitignore`).
+
+| Variable | Obligatoria | Default | Descripción |
+|---|---|---|---|
+| `DB_URL` | Sí | — | URL JDBC, ej. `jdbc:postgresql://localhost:5432/sirio_system`. En Docker el compose la sobrescribe con el host `db`. |
+| `DB_USERNAME` | Sí | — | Usuario de PostgreSQL (`postgres` en la plantilla) |
+| `DB_PASSWORD` | Sí | — | Contraseña de PostgreSQL. Docker la usa también para crear el usuario de la BD. |
+| `DDL_AUTO` | No | `update` | Estrategia de Hibernate para el schema (`update`, `validate`, ...) |
+| `SHOW_SQL` | No | `false` | Mostrar el SQL generado en el log |
+| `PHOTO_DIR` | No | `uploads/photos` | Carpeta donde se guardan las fotos subidas |
+| `JWT_SECRET` | Sí | — | Secreto HMAC-SHA256 para firmar los JWT. **Debe tener al menos 32 caracteres**: la app falla al arrancar si es más corto. |
+| `JWT_EXPIRATION_MS` | No | `86400000` (24h) | Tiempo de vida del token en milisegundos |
+| `JWT_ISSUER` | No | `sirio` | Claim `iss` del JWT |
+| `ADMIN_EMAIL` | Sí | — | Correo del superadmin inicial (creado automáticamente al primer arranque) |
+| `ADMIN_PASSWORD` | Sí | — | Contraseña del superadmin inicial |
 
 ---
 
 ## 5. Levantar el proyecto
 
-Con el wrapper incluido (recomendado, no requiere Maven instalado):
+### Opción A: Docker (recomendada)
+
+Levanta PostgreSQL y el backend; la base de datos, las tablas y los datos iniciales se crean solos:
+
+```bash
+docker compose up -d --build   # construir y levantar BD + app
+docker compose logs -f app     # ver logs del backend
+docker compose down            # detener (los datos quedan en el volumen)
+docker compose down -v         # detener y BORRAR la base de datos y las fotos
+```
+
+- El backend queda en http://localhost:8080 y PostgreSQL en `localhost:5432`.
+- Las fotos subidas se guardan en el volumen `uploads`.
+- La imagen se compila sin tests (`-DskipTests`), porque el único test necesita una base de datos levantada.
+
+### Opción B: local con el wrapper de Maven
+
+Con PostgreSQL corriendo y el `.env` apuntando a `localhost`, puedes levantar solo la BD con Docker
+(`docker compose up -d db`) o usar una instalación propia:
 
 ```bash
 # Windows
@@ -90,6 +119,8 @@ O compilando el jar y ejecutándolo directo:
 java -jar target/notas-0.0.1-SNAPSHOT.jar
 ```
 
+### Datos iniciales
+
 Al arrancar por primera vez, los *seeders* (`config/seeders/`) crean automáticamente:
 - Un tenant de prueba.
 - Los roles base (`ADMIN`, `TEACHER`, `STUDENT`, `MANAGER`) y sus permisos.
@@ -102,8 +133,8 @@ Al arrancar por primera vez, los *seeders* (`config/seeders/`) crean automática
 
 - **Swagger UI**: http://localhost:8080/swagger-ui.html
 - **OpenAPI JSON**: http://localhost:8080/v3/api-docs
-- **Login de prueba**: `POST /api/auth/login` con `{ "email": "admin@notas.local", "password": "Admin123!" }`
-  (o los valores que hayas puesto en `ADMIN_EMAIL`/`ADMIN_PASSWORD`).
+- **Login de prueba**: `POST /api/auth/login` con `{ "email": "<ADMIN_EMAIL>", "password": "<ADMIN_PASSWORD>" }`
+  (los valores de tu `.env`).
 
 ---
 
@@ -114,7 +145,8 @@ Al arrancar por primera vez, los *seeders* (`config/seeders/`) crean automática
 - **JWT** (`io.jsonwebtoken` / jjwt 0.12.6) para autenticación stateless.
 - **MapStruct** para mapeo entidad ↔ DTO.
 - **springdoc-openapi** para Swagger UI.
-- **MySQL Connector/J** como driver de base de datos.
+- **PostgreSQL 16** con el driver JDBC `org.postgresql`.
+- **Docker / Docker Compose** para levantar la BD y el backend.
 - **Lombok** para reducir boilerplate.
 
 ---
