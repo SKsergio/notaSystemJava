@@ -25,11 +25,11 @@ public interface EvaluationsRepository
     @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.period.id = :periodId AND e.status != :newState")
     void updateEvaluationStatusByPeriodId(@Param("periodId") Integer periodId, @Param("newState") StatusEnum newState);
 
-    // evaluaciones desde grados (GradeDetail -> Course -> Period -> Evaluation)
+    // evaluaciones desde grados (AcademicCycle -> Course -> Period -> Evaluation)
     @Modifying
     @Query("UPDATE Evaluation e SET e.status = :newState WHERE e.period.id IN " +
-            "(SELECT p.id FROM Period p WHERE p.course.gradeDetail.id = :gradeDetailId) AND e.status != :newState")
-    void updateEvaluationStatusByGradeDetailId(@Param("gradeDetailId") Integer gradeDetailId, @Param("newState") StatusEnum newState);
+            "(SELECT p.id FROM Period p WHERE p.course.academicCycle.id = :academicCycleId) AND e.status != :newState")
+    void updateEvaluationStatusByAcademicCycleId(@Param("academicCycleId") Integer academicCycleId, @Param("newState") StatusEnum newState);
 
     // evaluaciones desde cursos (Course -> Period -> Evaluation)
     @Modifying

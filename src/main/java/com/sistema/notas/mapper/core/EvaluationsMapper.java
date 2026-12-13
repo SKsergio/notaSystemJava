@@ -51,11 +51,11 @@ public interface EvaluationsMapper {
         return new CourseSimpleResponseDTO(
             course.getId(),
             course.getName(),
-            course.getGradeDetail().getId(),
+            course.getAcademicCycle().getId(),
             course.getCode(),
             course.getStatus(),
             course.getTotalStudents(),
-            course.getGradeDetail().getYear()
+            course.getAcademicCycle().getYear()
         );
     }
 }

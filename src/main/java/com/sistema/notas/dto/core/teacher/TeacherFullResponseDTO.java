@@ -5,7 +5,7 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailAssignedDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleAssignedDTO;
 import com.sistema.notas.entity.enums.GenderEnum;
 
 public record TeacherFullResponseDTO(
@@ -21,6 +21,6 @@ public record TeacherFullResponseDTO(
         LocalDateTime createdAt,
         GenderEnum gender,
         LocalDate birthDate,
-        List<GradeDetailAssignedDTO> assignedGrades,
+        List<AcademicCycleAssignedDTO> assignedGrades,
         List<CourseSimpleResponseDTO> assignedCourses
 ) {}

@@ -12,7 +12,7 @@ import com.sistema.notas.dto.catalogues.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Period;
 import com.sistema.notas.entity.core.Course;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.enums.StatusEnum;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
@@ -21,7 +21,7 @@ import com.sistema.notas.mapper.catalogues.PeriodMapper;
 import com.sistema.notas.respository.catalogues.PeriodRespository;
 import com.sistema.notas.respository.core.CoursesRespository;
 import com.sistema.notas.respository.core.EvaluationsRepository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
 import com.sistema.notas.service.catalogue.PeriodService;
 import com.sistema.notas.utils.AcademicClosureValidator;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
@@ -55,7 +55,7 @@ public class PeriodServiceImpl implements PeriodService {
     private final CoursesRespository coursesRespository;
     private final EvaluationsRepository evaluationsRepository;
     private final AcademicClosureValidator academicClosureValidator;
-    private final GradeDetailRepository gradeDetailRepository;
+    private final AcademicCycleRepository academicCycleRepository;
 
     @Override
     @Transactional
@@ -210,9 +210,9 @@ public class PeriodServiceImpl implements PeriodService {
     }
 
     @Override
-    public List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer gradeDetailId, Integer subjectId) {
+    public List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer academicCycleId, Integer subjectId) {
         List<Period> periods = periodRespository
-                .findByCourseGradeDetailIdAndCourseSubjectIdOrderByStartDateAsc(gradeDetailId, subjectId);
+                .findByCourseAcademicCycleIdAndCourseSubjectIdOrderByStartDateAsc(academicCycleId, subjectId);
 
         return periods.stream()
                 .map(per -> new PeriodByCycleSubjectResponseDTO(
@@ -227,9 +227,9 @@ public class PeriodServiceImpl implements PeriodService {
     }
 
     @Override
-    public List<PeriodSimpleResponseDto> periodsByGrades(Integer gradeDetailId) {
+    public List<PeriodSimpleResponseDto> periodsByGrades(Integer academicCycleId) {
         // Trae los periodos de TODOS los cursos del ciclo (uno por materia); courseId permite distinguirlos
-        List<Period> periods = periodRespository.findByCourseGradeDetailIdOrderByStartDateAsc(gradeDetailId);
+        List<Period> periods = periodRespository.findByCourseAcademicCycleIdOrderByStartDateAsc(academicCycleId);
 
         return periods.stream().map(this::toSimpleDto).toList();
     }
@@ -242,20 +242,20 @@ public class PeriodServiceImpl implements PeriodService {
     @Override
     @Transactional
     public GeneratePeriodsResponseDTO generateForCycle(GeneratePeriodsRequestDTO request) {
-        GradeDetail gradeDetail = gradeDetailRepository.findById(request.gradeDetailId())
+        AcademicCycle academicCycle = academicCycleRepository.findById(request.academicCycleId())
                 .orElseThrow(() -> new ResourceNotFoundException(
-                        "No existe un ciclo con ID: " + request.gradeDetailId()));
+                        "No existe un ciclo con ID: " + request.academicCycleId()));
 
-        if (gradeDetail.getStatus() == StatusEnum.CLOSED) {
+        if (academicCycle.getStatus() == StatusEnum.CLOSED) {
             throw new BadRequestException("No se pueden generar periodos en un ciclo cerrado.");
         }
 
         List<PeriodTemplateItemDTO> template = request.periods().stream()
                 .sorted(Comparator.comparing(PeriodTemplateItemDTO::startDate))
                 .toList();
-        validateTemplate(template, gradeDetail);
+        validateTemplate(template, academicCycle);
 
-        List<Course> courses = coursesRespository.findByGradeDetailId(gradeDetail.getId());
+        List<Course> courses = coursesRespository.findByAcademicCycleId(academicCycle.getId());
         if (courses.isEmpty()) {
             throw new BadRequestException("El ciclo no tiene cursos registrados.");
         }
@@ -287,7 +287,7 @@ public class PeriodServiceImpl implements PeriodService {
     }
 
     // Valida la plantilla por si sola: nombres unicos, sin traslapes, dentro del ciclo y pesos <= 100%
-    private void validateTemplate(List<PeriodTemplateItemDTO> template, GradeDetail gradeDetail) {
+    private void validateTemplate(List<PeriodTemplateItemDTO> template, AcademicCycle academicCycle) {
         Set<String> names = new HashSet<>();
         double totalWeight = 0.0;
         PeriodTemplateItemDTO previous = null;
@@ -298,7 +298,7 @@ public class PeriodServiceImpl implements PeriodService {
             }
 
             DateRangeValidator.requireWithin(item.startDate(), item.endDate(),
-                    gradeDetail.getStartDate(), gradeDetail.getEndDate(),
+                    academicCycle.getStartDate(), academicCycle.getEndDate(),
                     "el periodo '" + item.name() + "'", "el ciclo");
 
             if (previous != null && !item.startDate().isAfter(previous.endDate())) {

@@ -8,7 +8,7 @@ public record CourseResponseDTO(
     String name,
     String code,
     String teacherName,
-    String gradeDetailName,
+    String academicCycleName,
     String subjectName,
     Integer totalStudents,
     StatusEnum status,

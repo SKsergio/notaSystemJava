@@ -11,11 +11,11 @@ import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.core.course.CourseFullResponseDTO;
 import com.sistema.notas.dto.core.course.CourseRequestDTO;
 import com.sistema.notas.dto.core.course.CourseResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleSimpleResponseDTO;
 import com.sistema.notas.dto.core.teacher.TeacherSimpleResponseDTO;
 import com.sistema.notas.entity.catalogues.Subject;
 import com.sistema.notas.entity.core.Course;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.core.Teacher;
 
 @Mapper(componentModel = MappingConstants.ComponentModel.SPRING, unmappedTargetPolicy = ReportingPolicy.IGNORE)
@@ -23,10 +23,10 @@ public interface  CourseMapper {
 
     // DE ENTIDAD A RESPONSE
     // asiganmos los nombres de las entidades a las variables del response
-    @Mapping(source = "gradeDetail.fullName", target = "gradeDetailName")
+    @Mapping(source = "academicCycle.fullName", target = "academicCycleName")
     @Mapping(source = "subject.name", target = "subjectName")
     @Mapping(source = "teacher.fullName", target = "teacherName")
-    @Mapping(source = "gradeDetail.year", target = "year")
+    @Mapping(source = "academicCycle.year", target = "year")
     @Mapping(source = "effectiveStartDate", target = "startDate")
     @Mapping(source = "effectiveEndDate", target = "endDate")
     CourseResponseDTO toResponseDTO(Course entity);
@@ -35,22 +35,22 @@ public interface  CourseMapper {
     // aca vaciamos las entidades para que vayan vacios
     @Mapping(target = "subject", ignore = true)
     @Mapping(target = "teacher", ignore = true)
-    @Mapping(target = "gradeDetail", ignore = true)
+    @Mapping(target = "academicCycle", ignore = true)
     Course toEntity(CourseRequestDTO requestDTO);
 
     //DE ENTITY A REQUEST DE EDICION
     @Mapping(source = "subject.id", target = "subjectId")
-    @Mapping(source = "gradeDetail.id", target = "gradeDetailId")
+    @Mapping(source = "academicCycle.id", target = "academicCycleId")
     @Mapping(source = "teacher.id", target = "teacherId")
     CourseEditResponseDTO toEditResponseDTO(Course entity);
 
     // DE REQUEST A ENTITY
     @Mapping(target = "subject", ignore = true)
     @Mapping(target = "teacher", ignore = true)
-    @Mapping(target = "gradeDetail", ignore = true)
+    @Mapping(target = "academicCycle", ignore = true)
     Course updateEntityFromDTO(CourseRequestDTO requestDTO, @MappingTarget Course course);
 
-    @Mapping(source = "entity.gradeDetail.year", target = "year")
+    @Mapping(source = "entity.academicCycle.year", target = "year")
     @Mapping(source = "totalStudents", target = "totalStudents")
     @Mapping(source = "entity.effectiveStartDate", target = "startDate")
     @Mapping(source = "entity.effectiveEndDate", target = "endDate")
@@ -69,17 +69,17 @@ public interface  CourseMapper {
                 teacher.getEmail(), teacher.getRoutePhoto(), teacher.getAge(), teacher.getDui());
     }
 
-    default GradeDetailSimpleResponseDTO mapGradeDetailToSimpleDTO(GradeDetail gradeDetail) {
-        if (gradeDetail == null)
+    default AcademicCycleSimpleResponseDTO mapAcademicCycleToSimpleDTO(AcademicCycle academicCycle) {
+        if (academicCycle == null)
             return null;
-        return new GradeDetailSimpleResponseDTO(
-                gradeDetail.getId(),
-                gradeDetail.getStatus(),
-                gradeDetail.getFullName(),
-                gradeDetail.getCode(),
-                gradeDetail.getSection().getName(), 
-                gradeDetail.getDegree().getName(),
-                gradeDetail.getTutor().getfullName()
+        return new AcademicCycleSimpleResponseDTO(
+                academicCycle.getId(),
+                academicCycle.getStatus(),
+                academicCycle.getFullName(),
+                academicCycle.getCode(),
+                academicCycle.getSection().getName(), 
+                academicCycle.getDegree().getName(),
+                academicCycle.getTutor().getfullName()
             );
     }
 

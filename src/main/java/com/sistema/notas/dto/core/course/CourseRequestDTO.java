@@ -11,9 +11,9 @@ public record CourseRequestDTO(
         @NotNull(message = "La unidad Valorativa obligatoria") 
         Double valorityUnity,
 
-        @NotNull(message = "El Detalle de grado es obligatorio.")
+        @NotNull(message = "El ciclo académico es obligatorio.")
         @Positive(message = "El ID del Detalle Grado debe ser un número positivo válido.")
-        Integer gradeDetailId,
+        Integer academicCycleId,
 
         @NotNull(message = "El maestro asignado es obligatorio.")
         @Positive(message = "El ID del Docente debe ser un número positivo válido.")

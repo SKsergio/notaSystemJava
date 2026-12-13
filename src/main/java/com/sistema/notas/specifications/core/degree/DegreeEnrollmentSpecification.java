@@ -18,7 +18,7 @@ public class DegreeEnrollmentSpecification {
             return criteriaBuilder.or(
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("fullName")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("firstName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("gradeDetail").get("fullName")), searchPattern)
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("academicCycle").get("fullName")), searchPattern)
             );
         };
     }

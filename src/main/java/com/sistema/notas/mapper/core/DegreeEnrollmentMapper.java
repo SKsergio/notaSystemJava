@@ -12,20 +12,20 @@ public interface DegreeEnrollmentMapper {
 
     //de entidad a response
     @Mapping(source = "student.fullName", target = "studentName")
-    @Mapping(source = "gradeDetail.fullName", target = "degreeName")
+    @Mapping(source = "academicCycle.fullName", target = "degreeName")
     DegreeEnrollmentResponseDTO toResponseDTO(DegreeEnrollment degreeEnrollment);
 
     //de request a entidad
-    @Mapping(target = "gradeDetail", ignore = true)
+    @Mapping(target = "academicCycle", ignore = true)
     @Mapping(target = "student", ignore = true)
     DegreeEnrollment  toEntity(DegreeEnrollmentRequestDTO degreeEnrollmentRequestDTO);
 
     //para actualizar
-    @Mapping(target = "gradeDetail", ignore = true)
+    @Mapping(target = "academicCycle", ignore = true)
     @Mapping(target = "student", ignore = true)
     void updateEntityFromDTO(DegreeEnrollmentRequestDTO requestDTO, @MappingTarget DegreeEnrollment degreeEnrollment);
 
     @Mapping(source = "student.fullName", target = "studentName")
-    @Mapping(source = "gradeDetail.fullName", target = "degreeName")
+    @Mapping(source = "academicCycle.fullName", target = "degreeName")
     DegreeEnrollmentFullResponseDTO toFullResponseDTO(DegreeEnrollment degreeEnrollment);
 }

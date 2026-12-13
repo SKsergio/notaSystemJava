@@ -14,38 +14,38 @@ import com.sistema.notas.entity.core.Course;
 
 public interface CoursesRespository extends JpaRepository<Course, Integer>, JpaSpecificationExecutor<Course>{
     
-    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.gradeDetail.id = :gradeDetailId")
+    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId")
     boolean isCourseDuplicated(
             @Param("subjectId") Integer subcjectId, 
-            @Param("gradeDetailId") Integer gradeDetailId
+            @Param("academicCycleId") Integer academicCycleId
     );
 
-    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.gradeDetail.id = :gradeDetailId AND c.id != :courseId")
+    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId AND c.id != :courseId")
     boolean isCourseDuplicatedForUpdate(
             @Param("subjectId") Integer subcjectId, 
-            @Param("gradeDetailId") Integer gradeDetailId, 
+            @Param("academicCycleId") Integer academicCycleId, 
             @Param("courseId") Integer courseId
     );
 
     @Modifying
-    @Query("UPDATE Course c SET c.status = :newState WHERE c.gradeDetail.id = :gradeDetailId AND c.status != :newState")
-    void updateCourseStatusByGradeDetailId(@Param("gradeDetailId") Integer gradeDetailId, @Param("newState") StatusEnum newState);
+    @Query("UPDATE Course c SET c.status = :newState WHERE c.academicCycle.id = :academicCycleId AND c.status != :newState")
+    void updateCourseStatusByAcademicCycleId(@Param("academicCycleId") Integer academicCycleId, @Param("newState") StatusEnum newState);
 
     // Cursos con fechas PROPIAS que quedarian fuera de un nuevo rango del grado
-    @Query("SELECT COUNT(c) FROM Course c WHERE c.gradeDetail.id = :gradeDetailId AND (" +
+    @Query("SELECT COUNT(c) FROM Course c WHERE c.academicCycle.id = :academicCycleId AND (" +
             "COALESCE(c.startDate, :startDate) < :startDate OR " +
             "COALESCE(c.endDate, :endDate) > :endDate OR " +
             "COALESCE(c.startDate, :startDate) > COALESCE(c.endDate, :endDate))")
-    long countOutsideRangeByGradeDetail(
-            @Param("gradeDetailId") Integer gradeDetailId,
+    long countOutsideRangeByAcademicCycle(
+            @Param("academicCycleId") Integer academicCycleId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
-    List<Course> findByGradeDetailId(Integer gradeDetailId);
+    List<Course> findByAcademicCycleId(Integer academicCycleId);
     List<Course> findByTeacherId(Integer teacherId);
     List<Course> findByStatus(Integer status);
 
-    boolean existsByGradeDetailId(Integer gradeDetailId);
+    boolean existsByAcademicCycleId(Integer academicCycleId);
     boolean existsBySubjectId(Integer subjectId);
 
 }

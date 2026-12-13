@@ -15,6 +15,7 @@ import com.sistema.notas.mapper.catalogues.StudyPlanMapper;
 import com.sistema.notas.respository.catalogues.EducationLevelRepository;
 import com.sistema.notas.respository.catalogues.PeriodSchemeRepository;
 import com.sistema.notas.respository.catalogues.StudyPlanRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
 import com.sistema.notas.service.catalogue.StudyPlanService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.StudyPlanSpecification;
@@ -42,6 +43,7 @@ public class StudyPlanServiceImpl implements StudyPlanService {
     //relaciones
     private final EducationLevelRepository educationLevelRepository;
     private final PeriodSchemeRepository periodSchemeRepository;
+    private final AcademicCycleRepository academicCycleRepository;
 
     @Override
     @Transactional
@@ -94,7 +96,9 @@ public class StudyPlanServiceImpl implements StudyPlanService {
     public void delete(Integer id) {
         StudyPlan planFind = findOrThrow(id);
 
-        //relacion a futuro: validar que no tenga grados/materias asignadas antes de eliminar
+        if (academicCycleRepository.existsByStudyPlanId(id)) {
+            throw new BadRequestException("No se puede eliminar el plan de estudios porque está asignado a ciclos académicos.");
+        }
 
         studyPlanRepository.delete(planFind);
     }

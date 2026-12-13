@@ -7,7 +7,7 @@ import com.sistema.notas.exceptions.BadRequestException;
 
 /**
  * Validaciones de rangos de fechas para la jerarquia academica:
- * GradeDetail (ciclo) -> Course -> Period -> Evaluation.
+ * AcademicCycle (ciclo) -> Course -> Period -> Evaluation.
  * Cada hijo debe quedar dentro del rango de su padre (limites incluidos).
  */
 public final class DateRangeValidator {

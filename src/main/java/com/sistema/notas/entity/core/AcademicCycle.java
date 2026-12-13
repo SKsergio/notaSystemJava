@@ -3,6 +3,7 @@ package com.sistema.notas.entity.core;
 import com.sistema.notas.entity.AuditableEntity;
 import com.sistema.notas.entity.catalogues.Degree;
 import com.sistema.notas.entity.catalogues.Section;
+import com.sistema.notas.entity.catalogues.StudyPlan;
 import com.sistema.notas.entity.enums.StatusEnum;
 import jakarta.persistence.*;
 import lombok.EqualsAndHashCode;
@@ -16,14 +17,15 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction; 
 
 
+// Ciclo académico: un grado + sección en un rango de fechas, con su tutor y plan de estudios
 @Entity
-@Table(name = "grade_details")
+@Table(name = "academic_cycles")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@SQLDelete(sql = "UPDATE grade_details SET active = false WHERE id = ?")
+@SQLDelete(sql = "UPDATE academic_cycles SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
-public class GradeDetail extends AuditableEntity {
+public class AcademicCycle extends AuditableEntity {
 
     @Column(name = "ability")
     private Integer ability;
@@ -49,6 +51,12 @@ public class GradeDetail extends AuditableEntity {
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "section_id", nullable = false)
     private Section section;
+
+    // Plan de estudios que rige el ciclo. Obligatorio cuando el nivel educativo del grado usa planes
+    // (EducationLevel.usesStudyPlan); la columna admite NULL para niveles sin plan y filas previas.
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_plan_id")
+    private StudyPlan studyPlan;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "status", nullable = false)

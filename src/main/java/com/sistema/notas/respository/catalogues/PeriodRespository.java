@@ -29,12 +29,12 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
             @Param("courseId") Integer courseId
             );
 
-    // periodos desde grados (GradeDetail -> Course -> Period)
+    // periodos desde grados (AcademicCycle -> Course -> Period)
     // Se usa subconsulta porque Hibernate no admite joins implicitos en UPDATE masivos
     @Modifying
     @Query("UPDATE Period p SET p.status = :newState WHERE p.course.id IN " +
-            "(SELECT c.id FROM Course c WHERE c.gradeDetail.id = :gradeDetailId) AND p.status != :newState")
-    void updatePeriodStatusByGradeDetailId(@Param("gradeDetailId") Integer gradeDetailId, @Param("newState") StatusEnum newState);
+            "(SELECT c.id FROM Course c WHERE c.academicCycle.id = :academicCycleId) AND p.status != :newState")
+    void updatePeriodStatusByAcademicCycleId(@Param("academicCycleId") Integer academicCycleId, @Param("newState") StatusEnum newState);
 
     // periodos desde cursos
     @Modifying
@@ -58,10 +58,10 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
             @Param("endDate") LocalDate endDate);
 
     // Validacion inversa: periodos de los cursos de un grado que quedarian fuera de su nuevo rango
-    @Query("SELECT COUNT(p) FROM Period p WHERE p.course.gradeDetail.id = :gradeDetailId " +
+    @Query("SELECT COUNT(p) FROM Period p WHERE p.course.academicCycle.id = :academicCycleId " +
             "AND (p.startDate < :startDate OR p.endDate > :endDate)")
-    long countOutsideRangeByGradeDetail(
-            @Param("gradeDetailId") Integer gradeDetailId,
+    long countOutsideRangeByAcademicCycle(
+            @Param("academicCycleId") Integer academicCycleId,
             @Param("startDate") LocalDate startDate,
             @Param("endDate") LocalDate endDate);
 
@@ -71,7 +71,7 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
 
     boolean existsByCourseId(Integer courseId);
 
-    List<Period> findByCourseGradeDetailIdOrderByStartDateAsc(Integer gradeDetailId);
+    List<Period> findByCourseAcademicCycleIdOrderByStartDateAsc(Integer academicCycleId);
 
     List<Period> findByCourseIdOrderByStartDateAsc(Integer courseId);
 
@@ -79,8 +79,8 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
 
     boolean existsByCourseIdAndNameIgnoreCaseAndIdNot(Integer courseId, String name, Integer id);
 
-    // Ciclo + Materia identifican un unico curso (unique grade_detail_id + subject_id)
-    List<Period> findByCourseGradeDetailIdAndCourseSubjectIdOrderByStartDateAsc(Integer gradeDetailId, Integer subjectId);
+    // Ciclo + Materia identifican un unico curso (unique academic_cycle_id + subject_id)
+    List<Period> findByCourseAcademicCycleIdAndCourseSubjectIdOrderByStartDateAsc(Integer academicCycleId, Integer subjectId);
 
     List<Period> findByStatus(Integer status);
 

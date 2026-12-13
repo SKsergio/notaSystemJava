@@ -1,7 +1,7 @@
 package com.sistema.notas.controller.catalogues;
 
 import com.sistema.notas.dto.catalogues.*;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailEditResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleEditResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.catalogue.PeriodService;
@@ -53,22 +53,22 @@ public class PeriodController {
         return ResponseEntity.status(HttpStatus.CREATED).body(periodService.generateForCycle(request));
     }
 
-    @GetMapping("allByGrade/{gradeDetailId}")
+    @GetMapping("allByGrade/{academicCycleId}")
     public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriodsByGrade(
-            @PathVariable Integer gradeDetailId
+            @PathVariable Integer academicCycleId
     ) {
-        return ResponseEntity.ok(periodService.periodsByGrades(gradeDetailId));
+        return ResponseEntity.ok(periodService.periodsByGrades(academicCycleId));
     }
 
     @GetMapping("by-cycle-subject")
     public ResponseEntity<List<PeriodByCycleSubjectResponseDTO>> getPeriodsByCycleAndSubject(
-            @RequestParam Integer gradeDetailId,
+            @RequestParam Integer academicCycleId,
             @RequestParam Integer subjectId) {
-        return ResponseEntity.ok(periodService.periodsByCycleAndSubject(gradeDetailId, subjectId));
+        return ResponseEntity.ok(periodService.periodsByCycleAndSubject(academicCycleId, subjectId));
     }
 
     @GetMapping("edit/{id}")
-    public ResponseEntity<PeriodResponseEditDto> getGradeDetailEdit(@PathVariable Integer id) {
+    public ResponseEntity<PeriodResponseEditDto> getAcademicCycleEdit(@PathVariable Integer id) {
         PeriodResponseEditDto responseDTO = periodService.obtenerPeriodEdit(id);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }

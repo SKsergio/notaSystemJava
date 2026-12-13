@@ -1,8 +1,8 @@
-package com.sistema.notas.dto.core.gradeDetail;
+package com.sistema.notas.dto.core.academicCycle;
 
 import com.sistema.notas.entity.enums.StatusEnum;
 
-public record GradeDetailSimpleResponseDTO(
+public record AcademicCycleSimpleResponseDTO(
     Integer id,
     StatusEnum status,
     String fullName,

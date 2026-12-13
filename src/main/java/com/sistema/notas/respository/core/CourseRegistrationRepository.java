@@ -51,10 +51,10 @@ public interface CourseRegistrationRepository
         // Filtra las inscripciones Activas de este Alumno, PERO cruza la tabla (JOIN) con Course
         // para asegurarse de que esos cursos realmente pertenecen al Grado que estamos consultando.
         // El "JOIN FETCH" es un truco Senior para traerte los datos del curso de un solo golpe y evitar el error N+1.
-        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.gradeDetail.id = :gradeDetailId AND cr.status = :status")
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId AND cr.status = :status")
         List<CourseRegistration> findActiveCoursesByStudentAndGrade(
                 @Param("studentId") Integer studentId,
-                @Param("gradeDetailId") Integer gradeDetailId,
+                @Param("academicCycleId") Integer academicCycleId,
                 @Param("status") EnrollmentStatus status
         );
 
@@ -66,10 +66,10 @@ public interface CourseRegistrationRepository
                 EnrollmentStatus status
         );
 
-        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.gradeDetail.id = :gradeDetailId")
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId")
         List<CourseRegistration> findRegistrationsStudents(
                 @Param("studentId") Integer studentId,
-                @Param("gradeDetailId") Integer gradeDetailId
+                @Param("academicCycleId") Integer academicCycleId
         );
 
         List<CourseRegistration> findByCourseId(Integer courseId);

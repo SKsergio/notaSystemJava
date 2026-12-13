@@ -21,7 +21,7 @@ public class Teacher extends InstitutionalPerson{
     private String speciality;
 
     @OneToMany(mappedBy = "tutor")
-    private List<GradeDetail> assignedGrades;
+    private List<AcademicCycle> assignedGrades;
 
     @OneToMany(mappedBy = "teacher")
     private List<Course> assignedCourses;

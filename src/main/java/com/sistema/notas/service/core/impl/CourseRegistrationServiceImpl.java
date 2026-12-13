@@ -75,7 +75,7 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
                         () -> new ResourceNotFoundException("No existe ningun curso con el ID: " + requestDTO.courseId()));
 
         List<Integer> validEnrolledIds = degreeEnrollmentRepository.findValidEnrolledStudentIds(
-                course.getGradeDetail().getId(),
+                course.getAcademicCycle().getId(),
                 requestDTO.studentIds(),
                 EnrollmentStatus.ACTIVE
         );

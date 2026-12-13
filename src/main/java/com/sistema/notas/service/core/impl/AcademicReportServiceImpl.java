@@ -31,19 +31,19 @@ public class AcademicReportServiceImpl implements AcademicReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public ReportCardDTO generateReportCard(Integer studentId, Integer gradeDetailId) {
+    public ReportCardDTO generateReportCard(Integer studentId, Integer academicCycleId) {
 
         // 1. Validar que el alumno exista y esté matriculado en ese grado
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
 
         DegreeEnrollment enrollment = degreeEnrollmentRepository
-                .findActiveEnrollment(studentId, gradeDetailId, EnrollmentStatus.ACTIVE)
+                .findActiveEnrollment(studentId, academicCycleId, EnrollmentStatus.ACTIVE)
                 .orElseThrow(() -> new BadRequestException("El estudiante no está matriculado en este grado activo."));
 
         // 2. Buscar en qué cursos de este grado está inscrito el alumno
         List<CourseRegistration> courses = courseRegistrationRepository
-                .findActiveCoursesByStudentAndGrade(studentId, gradeDetailId, EnrollmentStatus.ACTIVE);
+                .findActiveCoursesByStudentAndGrade(studentId, academicCycleId, EnrollmentStatus.ACTIVE);
 
 
         List<CourseAverageDTO> courseAverages = new ArrayList<>();
@@ -96,7 +96,7 @@ public class AcademicReportServiceImpl implements AcademicReportService {
         return new ReportCardDTO(
                 student.getId(),
                 student.getfullName(),
-                enrollment.getGradeDetail().getFullName(),
+                enrollment.getAcademicCycle().getFullName(),
                 globalAverage,
                 courseAverages
         );

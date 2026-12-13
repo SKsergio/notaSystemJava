@@ -5,7 +5,7 @@ import com.sistema.notas.entity.enums.StatusEnum;
 public record CourseSimpleResponseDTO(
     Integer id,
     String name,
-    Integer gradeDetailId,
+    Integer academicCycleId,
     String code,
     StatusEnum status,
     Integer totalStudents,

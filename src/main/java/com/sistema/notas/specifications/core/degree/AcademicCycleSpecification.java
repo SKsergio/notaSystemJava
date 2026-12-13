@@ -1,11 +1,11 @@
 package com.sistema.notas.specifications.core.degree;
 
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import org.springframework.data.jpa.domain.Specification;
 
-public class GradeDetailSpecification {
+public class AcademicCycleSpecification {
 
-    public static Specification<GradeDetail> search(String keyword) {
+    public static Specification<AcademicCycle> search(String keyword) {
         return (root, query, criteriaBuilder) -> {
             if (keyword == null || keyword.trim().isEmpty()) {
                 return criteriaBuilder.conjunction();

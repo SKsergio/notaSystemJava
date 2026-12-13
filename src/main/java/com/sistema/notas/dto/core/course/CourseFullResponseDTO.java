@@ -2,7 +2,7 @@ package com.sistema.notas.dto.core.course;
 import java.time.LocalDate;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleSimpleResponseDTO;
 import com.sistema.notas.dto.core.teacher.TeacherSimpleResponseDTO;
 import com.sistema.notas.entity.enums.StatusEnum;
 
@@ -11,7 +11,7 @@ public record CourseFullResponseDTO(
     String name,
     String code,
     TeacherSimpleResponseDTO teacher,
-    GradeDetailSimpleResponseDTO gradeDetail,
+    AcademicCycleSimpleResponseDTO academicCycle,
     CatalogueSimpleResponseDTO subject,
     Integer totalStudents,
     Integer availableSlots,

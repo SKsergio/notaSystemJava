@@ -13,7 +13,7 @@ import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.catalogues.DegreeMapper;
 import com.sistema.notas.respository.catalogues.DegreeRespository;
 import com.sistema.notas.respository.catalogues.EducationLevelRepository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
 import com.sistema.notas.service.catalogue.DegreeService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.DegreeSpecification;
@@ -40,7 +40,7 @@ public class DegreeServiceImpl implements DegreeService {
     private final DegreeMapper degreeMapper;
 
     //relaciones
-    private final GradeDetailRepository gradeDetailRepository;
+    private final AcademicCycleRepository academicCycleRepository;
     private final EducationLevelRepository educationLevelRepository;
 
     @Override
@@ -102,7 +102,7 @@ public class DegreeServiceImpl implements DegreeService {
     public void delete(Integer id) {
         Degree oldDegree = findOrThrow(id);
 
-        if (gradeDetailRepository.existsByDegreeId(id)) {
+        if (academicCycleRepository.existsByDegreeId(id)) {
             throw new BadRequestException("No se puede eliminar el Grado porque tiene Detalles de Grado asignados y activos.");
         }
 

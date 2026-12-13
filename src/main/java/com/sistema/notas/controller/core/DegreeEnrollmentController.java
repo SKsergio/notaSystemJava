@@ -65,14 +65,14 @@ public class DegreeEnrollmentController {
     }
 
     //obtener por id del grado
-    @GetMapping("/grade-detail/{gradeDetailId}")
-    public ResponseEntity<PaginateResponse<DegreeEnrollmentResponseDTO>> getEnrollsByGradeDetail(
+    @GetMapping("/academic-cycle/{academicCycleId}")
+    public ResponseEntity<PaginateResponse<DegreeEnrollmentResponseDTO>> getEnrollsByAcademicCycle(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-            @PathVariable Integer gradeDetailId
+            @PathVariable Integer academicCycleId
         ) {
         return ResponseEntity.ok(
-                degreeEnrollmentService.getEnrollmentsByGradeDetail(page, size, gradeDetailId));
+                degreeEnrollmentService.getEnrollmentsByAcademicCycle(page, size, academicCycleId));
     }
 
 }

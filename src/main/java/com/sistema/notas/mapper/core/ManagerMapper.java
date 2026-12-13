@@ -1,7 +1,7 @@
 package com.sistema.notas.mapper.core;
 
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailAssignedDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleAssignedDTO;
 import com.sistema.notas.dto.core.managers.*;
 import com.sistema.notas.dto.core.student.AssignedStudentDTO;
 import com.sistema.notas.dto.core.student.StudentSimpleResponseDTO;

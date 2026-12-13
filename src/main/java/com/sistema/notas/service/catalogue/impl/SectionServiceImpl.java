@@ -10,7 +10,7 @@ import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.catalogues.CatalogueMapper;
 import com.sistema.notas.respository.catalogues.SectionRespository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
 import com.sistema.notas.service.catalogue.SectionService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import lombok.RequiredArgsConstructor;
@@ -34,7 +34,7 @@ public class SectionServiceImpl implements SectionService {
     private final PageMapper pageMapper;
 
     //RELACIONES
-    private final GradeDetailRepository gradeDetailRepository;
+    private final AcademicCycleRepository academicCycleRepository;
 
     @Override
     public CatalogueResponseDTO save(CatalogueRequestDto section) {
@@ -75,7 +75,7 @@ public class SectionServiceImpl implements SectionService {
                 ()-> new ResourceNotFoundException("La secion con el id: " + id + " no existe")
         );
 
-        if (gradeDetailRepository.existsBySectionId(id)) {
+        if (academicCycleRepository.existsBySectionId(id)) {
             throw new BadRequestException("No se puede eliminar la Sección porque tiene Detalles de Grado asignados y activos.");
         }
 

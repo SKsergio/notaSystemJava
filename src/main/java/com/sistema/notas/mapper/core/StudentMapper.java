@@ -40,8 +40,8 @@ public interface StudentMapper {
     //full response
     @Mapping(source = "student.routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
     @Mapping(source = "currentDegree", target = "currentDegree")
-    @Mapping(source = "gradeDetailId", target = "gradeDetailId")
-    StudentFullResponseDTO toFullResponse(Student student, String currentDegree, Integer gradeDetailId);
+    @Mapping(source = "academicCycleId", target = "academicCycleId")
+    StudentFullResponseDTO toFullResponse(Student student, String currentDegree, Integer academicCycleId);
 
     @Named("mapPhotoUrl")
     default String mapPhotoUrl(String routePhoto) {

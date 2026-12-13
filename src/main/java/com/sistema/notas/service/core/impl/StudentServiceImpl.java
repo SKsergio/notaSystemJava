@@ -5,7 +5,7 @@ import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sistema.notas.entity.core.DegreeEnrollment;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.enums.EnrollmentStatus;
 import com.sistema.notas.respository.core.DegreeEnrollmentRepository;
 import com.sistema.notas.respository.core.PersonRepository;
@@ -155,7 +155,7 @@ public class StudentServiceImpl implements StudentService {
         return activeEnrollments.stream()
                 .collect(Collectors.toMap(
                         en -> en.getStudent().getId(),
-                        en -> en.getGradeDetail().getFullName(),
+                        en -> en.getAcademicCycle().getFullName(),
                         (existing, replacement) -> existing // Por si un alumno tiene 2 matrículas activas por error, no crashea
                 ));
     }
@@ -180,13 +180,13 @@ public class StudentServiceImpl implements StudentService {
         LocalDate currentDate = LocalDate.now();
 
         // Buscamos el detalle del grado
-        Optional<GradeDetail> gradeDetailOpt = degreeEnrollmentRepository.findCurrentGradeDetail(
+        Optional<AcademicCycle> academicCycleOpt = degreeEnrollmentRepository.findCurrentAcademicCycle(
                 studentFind.getId(), currentDate, EnrollmentStatus.ACTIVE);
 
-        String degreeName = gradeDetailOpt.map(GradeDetail::getFullName).orElse("No matriculado");
-        Integer gradeDetailId = gradeDetailOpt.map(GradeDetail::getId).orElse(null);
+        String degreeName = academicCycleOpt.map(AcademicCycle::getFullName).orElse("No matriculado");
+        Integer academicCycleId = academicCycleOpt.map(AcademicCycle::getId).orElse(null);
 
-        return studentMapper.toFullResponse(studentFind, degreeName, gradeDetailId);
+        return studentMapper.toFullResponse(studentFind, degreeName, academicCycleId);
     }
 
     @Override

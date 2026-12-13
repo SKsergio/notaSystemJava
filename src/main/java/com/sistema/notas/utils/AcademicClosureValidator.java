@@ -48,9 +48,9 @@ public class AcademicClosureValidator {
         }
     }
 
-    public void requireGradeDetailReadyToClose(Integer gradeDetailId) {
+    public void requireAcademicCycleReadyToClose(Integer academicCycleId) {
         List<String> errors = new ArrayList<>();
-        for (Course course : coursesRespository.findByGradeDetailId(gradeDetailId)) {
+        for (Course course : coursesRespository.findByAcademicCycleId(academicCycleId)) {
             List<String> courseErrors = courseErrors(course.getId());
             if (!courseErrors.isEmpty()) {
                 errors.add("[" + course.getName() + "] " + String.join(" ", courseErrors));

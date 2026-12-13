@@ -1,10 +1,10 @@
-package com.sistema.notas.dto.core.gradeDetail;
+package com.sistema.notas.dto.core.academicCycle;
 
 import java.time.LocalDate;
 
 import com.sistema.notas.entity.enums.StatusEnum;
 
-public record GradeDetailResponseDTO(
+public record AcademicCycleResponseDTO(
         Integer id,
         Integer ability,
         String fullName,
@@ -15,6 +15,7 @@ public record GradeDetailResponseDTO(
         StatusEnum status,
         String sectionName,
         String degreeName,
-        String tutorName
+        String tutorName,
+        String studyPlanName
 ) {
 }

@@ -67,7 +67,7 @@ public class CourseRegistrationController {
     }
 
     @GetMapping("/course/{courseId}")
-    public ResponseEntity<PaginateResponse<CourseRegistrationResponseDTO>> getEnrollsByGradeDetail(
+    public ResponseEntity<PaginateResponse<CourseRegistrationResponseDTO>> getEnrollsByAcademicCycle(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @PathVariable Integer courseId

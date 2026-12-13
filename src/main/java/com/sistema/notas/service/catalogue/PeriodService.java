@@ -26,8 +26,8 @@ public interface PeriodService {
     List<PeriodSimpleResponseDto> listartoSelects(Integer courseId);
 
     GeneratePeriodsResponseDTO generateForCycle(GeneratePeriodsRequestDTO request);
-    List<PeriodSimpleResponseDto> periodsByGrades(Integer gradeDetailId);
-    List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer gradeDetailId, Integer subjectId);
+    List<PeriodSimpleResponseDto> periodsByGrades(Integer academicCycleId);
+    List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer academicCycleId, Integer subjectId);
 
     PeriodResponseDTO obtenerPeriod(Integer id);
     PeriodResponseEditDto obtenerPeriodEdit(Integer id);

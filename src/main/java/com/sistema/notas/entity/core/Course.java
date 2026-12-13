@@ -20,8 +20,8 @@ import com.sistema.notas.entity.catalogues.Subject;
 @Entity
 @Table(name = "courses",
     uniqueConstraints = {
-        @UniqueConstraint(name = "uk_courses_grade_subject_active",
-                columnNames = {"grade_detail_id", "subject_id", "active_key"})
+        @UniqueConstraint(name = "uk_courses_cycle_subject_active",
+                columnNames = {"academic_cycle_id", "subject_id", "active_key"})
     }
 )
 @Getter @Setter
@@ -42,7 +42,7 @@ public class Course extends AuditableEntity{
     @Column(name = "status", nullable = false)
     private StatusEnum status = StatusEnum.OPEN;
 
-    // Fechas propias del curso (opcionales). Si vienen null, el curso hereda las del GradeDetail.
+    // Fechas propias del curso (opcionales). Si vienen null, el curso hereda las del AcademicCycle.
     // Usar getEffectiveStartDate()/getEffectiveEndDate() para validar o mostrar.
     @Column(name = "start_date")
     private LocalDate startDate;
@@ -52,8 +52,8 @@ public class Course extends AuditableEntity{
 
     //muchos cursos pertenecen a un grado
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "grade_detail_id", nullable = false)
-    private GradeDetail gradeDetail;
+    @JoinColumn(name = "academic_cycle_id", nullable = false)
+    private AcademicCycle academicCycle;
 
     //muchos cursos pertenecen a una misma materia
     @ManyToOne(fetch = FetchType.LAZY)
@@ -67,20 +67,20 @@ public class Course extends AuditableEntity{
 
     @Transient
     public String getName() {
-        if (this.subject == null || this.gradeDetail.getSection() == null) {
+        if (this.subject == null || this.academicCycle.getSection() == null) {
             return null;
         }
         
-        return this.subject.getName()  + "-" + this.gradeDetail.getCode();
+        return this.subject.getName()  + "-" + this.academicCycle.getCode();
     }
 
     @Transient
     public String getCode() {
-        if (this.gradeDetail.getDegree() == null || this.subject == null) {
+        if (this.academicCycle.getDegree() == null || this.subject == null) {
             return null;
         }
         
-        return (this.gradeDetail.getCode() +  "-" + this.subject.getCode()).toUpperCase();
+        return (this.academicCycle.getCode() +  "-" + this.subject.getCode()).toUpperCase();
     }
 
     @Transient
@@ -88,7 +88,7 @@ public class Course extends AuditableEntity{
         if (this.startDate != null) {
             return this.startDate;
         }
-        return this.gradeDetail != null ? this.gradeDetail.getStartDate() : null;
+        return this.academicCycle != null ? this.academicCycle.getStartDate() : null;
     }
 
     @Transient
@@ -96,12 +96,12 @@ public class Course extends AuditableEntity{
         if (this.endDate != null) {
             return this.endDate;
         }
-        return this.gradeDetail != null ? this.gradeDetail.getEndDate() : null;
+        return this.academicCycle != null ? this.academicCycle.getEndDate() : null;
     }
 
     @Transient
     public Integer getTotalStudents() {
-//        if (this.gradeDetail.getDegree() == null || this.subject == null) {
+//        if (this.academicCycle.getDegree() == null || this.subject == null) {
 //            return null;
 //        }
 

@@ -4,15 +4,15 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailEditResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailFullResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailRequestDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailSimpleResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleEditResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleFullResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleRequestDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleSimpleResponseDTO;
 import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
-import com.sistema.notas.service.core.GradeDetailService;
+import com.sistema.notas.service.core.AcademicCycleService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -34,22 +34,22 @@ import org.springframework.web.bind.annotation.RequestBody;
 
 @RestController
 @RequiredArgsConstructor
-@RequestMapping("api/core/grade-detail")
-public class GradeDetailController {
-    private final GradeDetailService gradeDetailService;
+@RequestMapping("api/core/academic-cycles")
+public class AcademicCycleController {
+    private final AcademicCycleService academicCycleService;
 
     @PostMapping()
-    public ResponseEntity<GradeDetailResponseDTO> createGradesDetail(@Valid @RequestBody GradeDetailRequestDTO entity) {
-        return ResponseEntity.status(HttpStatus.OK).body(gradeDetailService.save(entity));
+    public ResponseEntity<AcademicCycleResponseDTO> createAcademicCycles(@Valid @RequestBody AcademicCycleRequestDTO entity) {
+        return ResponseEntity.status(HttpStatus.OK).body(academicCycleService.save(entity));
     }
 
     @GetMapping("all")
-    public ResponseEntity<List<GradeDetailSimpleResponseDTO>> getAllGradeDetails() {
-        return ResponseEntity.status(HttpStatus.OK).body(gradeDetailService.listarToSelects());
+    public ResponseEntity<List<AcademicCycleSimpleResponseDTO>> getAllAcademicCycles() {
+        return ResponseEntity.status(HttpStatus.OK).body(academicCycleService.listarToSelects());
     }
 
     @GetMapping
-    public ResponseEntity<PaginateResponse<GradeDetailResponseDTO>> getGradesDetail(
+    public ResponseEntity<PaginateResponse<AcademicCycleResponseDTO>> getAcademicCycles(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
             @RequestParam(required = false) String search,
@@ -57,47 +57,47 @@ public class GradeDetailController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(
-                gradeDetailService.obtenerGradaDetailPaginados(page, size, search, fromDate, toDate ));
+                academicCycleService.obtenerAcademicCyclesPaginados(page, size, search, fromDate, toDate ));
     }
 
     @PatchMapping("/{id}")
-    public ResponseEntity<GradeDetailResponseDTO> UpdateDetailGrade(
-            @Validated @RequestBody GradeDetailRequestDTO gradeDetailDto,
+    public ResponseEntity<AcademicCycleResponseDTO> updateAcademicCycle(
+            @Validated @RequestBody AcademicCycleRequestDTO academicCycleDto,
             @PathVariable Integer id) {
-        return ResponseEntity.status(HttpStatus.OK).body(gradeDetailService.update(id, gradeDetailDto));
+        return ResponseEntity.status(HttpStatus.OK).body(academicCycleService.update(id, academicCycleDto));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteDegree(@PathVariable Integer id) {
-        gradeDetailService.delete(id);
+        academicCycleService.delete(id);
         return ResponseEntity.noContent().build();
     }
 
     // cambiar para usar el mapping
     @GetMapping("/{id}")
-    public ResponseEntity<GradeDetailFullResponseDTO> getGradeDetail(@PathVariable Integer id) {
-        GradeDetailFullResponseDTO responseDTO = gradeDetailService.obtenerOneGradeDetail(id);
+    public ResponseEntity<AcademicCycleFullResponseDTO> getAcademicCycle(@PathVariable Integer id) {
+        AcademicCycleFullResponseDTO responseDTO = academicCycleService.obtenerOneAcademicCycle(id);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
     //OBTENER rango de fechas
     @GetMapping("/range-dates/{id}")
     public ResponseEntity<DateRangeAvailableDTO> getAvailableRangeDates(@PathVariable Integer id) {
-        DateRangeAvailableDTO responseDTO = gradeDetailService.getAvailableRangeDates(id);
+        DateRangeAvailableDTO responseDTO = academicCycleService.getAvailableRangeDates(id);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
     @GetMapping("edit/{id}")
-    public ResponseEntity<GradeDetailEditResponseDTO> getGradeDetailEdit(@PathVariable Integer id) {
-        GradeDetailEditResponseDTO responseDTO = gradeDetailService.obtenerOneGradeDetailEdit(id);
+    public ResponseEntity<AcademicCycleEditResponseDTO> getAcademicCycleEdit(@PathVariable Integer id) {
+        AcademicCycleEditResponseDTO responseDTO = academicCycleService.obtenerOneAcademicCycleEdit(id);
         return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
     @PatchMapping("status/{id}")
-    public ResponseEntity<GradeDetailResponseDTO> updateGradeDetailStatus(
+    public ResponseEntity<AcademicCycleResponseDTO> updateAcademicCycleStatus(
             @PathVariable Integer id,
             @Valid @RequestBody StatusUpdateRequestDTO statusUpdateDto
             ){
-        return ResponseEntity.ok(gradeDetailService.changeGradeDetailStatus(id, statusUpdateDto.newStatus()));
+        return ResponseEntity.ok(academicCycleService.changeAcademicCycleStatus(id, statusUpdateDto.newStatus()));
     }
 }
