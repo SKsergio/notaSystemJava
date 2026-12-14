@@ -9,10 +9,13 @@ import com.sistema.notas.dto.core.academicCycle.AcademicCycleFullResponseDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleRequestDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleResponseDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleSimpleResponseDTO;
+import com.sistema.notas.dto.core.academicCycle.GenerateStructureRequestDTO;
+import com.sistema.notas.dto.core.academicCycle.GenerateStructureResponseDTO;
 import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.core.AcademicCycleService;
+import com.sistema.notas.service.core.AcademicStructureService;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -37,6 +40,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 @RequestMapping("api/core/academic-cycles")
 public class AcademicCycleController {
     private final AcademicCycleService academicCycleService;
+    private final AcademicStructureService academicStructureService;
 
     @PostMapping()
     public ResponseEntity<AcademicCycleResponseDTO> createAcademicCycles(@Valid @RequestBody AcademicCycleRequestDTO entity) {
@@ -99,5 +103,13 @@ public class AcademicCycleController {
             @Valid @RequestBody StatusUpdateRequestDTO statusUpdateDto
             ){
         return ResponseEntity.ok(academicCycleService.changeAcademicCycleStatus(id, statusUpdateDto.newStatus()));
+    }
+
+    // Crea los cursos del ciclo y sus periodos a partir del plan de estudios
+    @PostMapping("/{id}/generate-structure")
+    public ResponseEntity<GenerateStructureResponseDTO> generateStructure(
+            @PathVariable Integer id,
+            @Valid @RequestBody(required = false) GenerateStructureRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(academicStructureService.generateForCycle(id, request));
     }
 }

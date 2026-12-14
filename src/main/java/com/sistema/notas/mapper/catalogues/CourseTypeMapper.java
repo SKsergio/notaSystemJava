@@ -1,7 +1,7 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.CourseTypeRequestDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeResponseDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeRequestDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeResponseDTO;
 import com.sistema.notas.entity.catalogues.CourseType;
 import org.mapstruct.*;
 

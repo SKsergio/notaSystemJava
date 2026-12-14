@@ -11,6 +11,7 @@ import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.catalogues.SubjectMapper;
 import com.sistema.notas.respository.catalogues.SubjectRepository;
 import com.sistema.notas.respository.core.CoursesRespository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.service.catalogue.SubjectService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import jakarta.transaction.Transactional;
@@ -35,6 +36,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     //realaciones
     private final CoursesRespository coursesRespository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
 
     @Override
     public SubjectResponseDTO save(SubjectRequestDTO subject) {
@@ -54,7 +56,6 @@ public class SubjectServiceImpl implements SubjectService {
                 ()-> new ResourceNotFoundException("Materia con el id :" + id + " no encontrado")
         );
 
-        //maperalo a entity para poderlo guardar
         subjectoFind = subjectMapper.updateEntityFromDto(subject, subjectoFind);
 
         return subjectMapper.toResponse(subjectoFind);
@@ -68,6 +69,10 @@ public class SubjectServiceImpl implements SubjectService {
 
         if (coursesRespository.existsBySubjectId(id)) {
             throw new BadRequestException("No se puede eliminar la Materia porque tiene Cursos asignados y activos.");
+        }
+
+        if (studyPlanSubjectRepository.existsBySubjectId(id)) {
+            throw new BadRequestException("No se puede eliminar la Materia porque está asignada a Planes de Estudio.");
         }
 
         subjectRepository.delete(subjectoFind);

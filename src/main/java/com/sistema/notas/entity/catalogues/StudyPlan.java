@@ -6,19 +6,16 @@ import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import lombok.Setter;
-import org.hibernate.annotations.Check;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import java.time.LocalDate;
 
-// Plan de estudios de un nivel educativo (ej. "Básica" version "2027")
 @Entity
 @Table(name = "study_plans", uniqueConstraints = {
         @UniqueConstraint(name = "uk_study_plans_tenant_name_version_active",
                 columnNames = {"tenant_id", "name", "version", "active_key"})
 })
-@Check(name = "ck_study_plans_effective_range", constraints = "effective_to IS NULL OR effective_to >= effective_from")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)

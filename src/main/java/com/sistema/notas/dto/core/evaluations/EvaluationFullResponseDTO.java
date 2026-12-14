@@ -2,7 +2,7 @@ package com.sistema.notas.dto.core.evaluations;
 
 import java.time.LocalDate;
 
-import com.sistema.notas.dto.catalogues.PeriodSimpleResponseDto;
+import com.sistema.notas.dto.catalogues.Period.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
 import com.sistema.notas.entity.enums.StatusEnum;
 

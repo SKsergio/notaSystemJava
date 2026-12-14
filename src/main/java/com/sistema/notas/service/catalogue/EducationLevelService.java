@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelEditResponseDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelRequestDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelEditResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelRequestDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 
 import java.time.LocalDate;

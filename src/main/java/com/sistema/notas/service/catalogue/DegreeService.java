@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
-import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
-import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Degree;
 

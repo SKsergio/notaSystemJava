@@ -47,5 +47,8 @@ public interface CoursesRespository extends JpaRepository<Course, Integer>, JpaS
 
     boolean existsByAcademicCycleId(Integer academicCycleId);
     boolean existsBySubjectId(Integer subjectId);
+    boolean existsByCourseTypeId(Integer courseTypeId);
+    boolean existsByStudyPlanSubjectId(Integer studyPlanSubjectId);
+    boolean existsByParentCourseId(Integer parentCourseId);
 
 }

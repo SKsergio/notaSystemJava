@@ -1,8 +1,8 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
-import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
-import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeResponseDTO;
 import com.sistema.notas.entity.catalogues.Degree;
 import org.mapstruct.*;
 

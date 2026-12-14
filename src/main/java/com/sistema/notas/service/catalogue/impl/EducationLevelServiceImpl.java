@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue.impl;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelEditResponseDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelRequestDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelEditResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelRequestDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.EducationLevel;
 import com.sistema.notas.entity.catalogues.PeriodScheme;

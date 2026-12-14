@@ -1,9 +1,9 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.StudyPlanEditResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanRequestDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanSimpleResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanEditResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanRequestDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanSimpleResponseDTO;
 import com.sistema.notas.entity.catalogues.StudyPlan;
 import org.mapstruct.*;
 

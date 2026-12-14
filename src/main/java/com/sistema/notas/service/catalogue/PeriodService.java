@@ -1,12 +1,12 @@
 package com.sistema.notas.service.catalogue;
 
-import com.sistema.notas.dto.catalogues.GeneratePeriodsRequestDTO;
-import com.sistema.notas.dto.catalogues.GeneratePeriodsResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodByCycleSubjectResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodRequestDTO;
-import com.sistema.notas.dto.catalogues.PeriodResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodResponseEditDto;
-import com.sistema.notas.dto.catalogues.PeriodSimpleResponseDto;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodByCycleSubjectResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseEditDto;
+import com.sistema.notas.dto.catalogues.Period.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.enums.StatusEnum;
 

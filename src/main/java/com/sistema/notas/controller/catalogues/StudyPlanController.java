@@ -1,9 +1,9 @@
 package com.sistema.notas.controller.catalogues;
 
-import com.sistema.notas.dto.catalogues.StudyPlanEditResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanRequestDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanSimpleResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanEditResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanRequestDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanSimpleResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.service.catalogue.StudyPlanService;
 import lombok.RequiredArgsConstructor;

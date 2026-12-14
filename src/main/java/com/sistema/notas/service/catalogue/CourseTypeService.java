@@ -1,8 +1,8 @@
 package com.sistema.notas.service.catalogue;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeRequestDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeResponseDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeRequestDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 
 import java.time.LocalDate;

@@ -16,20 +16,23 @@ import org.springframework.transaction.annotation.Transactional;
 
 import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
-import com.sistema.notas.entity.catalogues.Period;
+import com.sistema.notas.entity.catalogues.CourseType;
 import com.sistema.notas.entity.catalogues.Subject;
 import com.sistema.notas.entity.core.Course;
 import com.sistema.notas.entity.core.AcademicCycle;
+import com.sistema.notas.entity.core.StudyPlanSubject;
 import com.sistema.notas.entity.core.Teacher;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.CourseMapper;
+import com.sistema.notas.respository.catalogues.CourseTypeRepository;
 import com.sistema.notas.respository.catalogues.PeriodRespository;
 import com.sistema.notas.respository.catalogues.SubjectRepository;
 import com.sistema.notas.respository.core.CourseRegistrationRepository;
 import com.sistema.notas.respository.core.CoursesRespository;
 import com.sistema.notas.respository.core.AcademicCycleRepository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.respository.core.TeacherRepository;
 import com.sistema.notas.service.core.CourseService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
@@ -53,6 +56,8 @@ public class CourseServiceImpl implements CourseService {
     private final SubjectRepository subjectRepository;
     private final AcademicCycleRepository academicCycleRepository;
     private final CourseRegistrationRepository courseRegistrationRepository;
+    private final CourseTypeRepository courseTypeRepository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
     // cerrar en cascada
     private final PeriodRespository periodRespository;
     private final EvaluationsRepository evaluationsRepository;
@@ -89,6 +94,7 @@ public class CourseServiceImpl implements CourseService {
         entity.setSubject(subject);
         entity.setTeacher(teacher);
         entity.setAcademicCycle(academicCycle);
+        applyExtraRelations(courseDto, entity, academicCycle, null);
 
         Course saved = coursesRespository.save(entity);
         return courseMapper.toResponseDTO(saved);
@@ -141,15 +147,58 @@ public class CourseServiceImpl implements CourseService {
 
         courseFind.setSubject(subject);
         courseFind.setTeacher(teacher);
+        applyExtraRelations(courseDto, courseFind, academicCycle, id);
 
         courseMapper.updateEntityFromDTO(courseDto, courseFind);
         return courseMapper.toResponseDTO(courseFind);
     }
 
-    /**
-     * Resuelve las fechas efectivas del curso (las propias o, si vienen vacias, las del grado)
-     * y valida que esten dentro del rango del grado. Devuelve [inicio, fin] efectivos.
-     */
+   
+    private void applyExtraRelations(CourseRequestDTO courseDto, Course course, AcademicCycle academicCycle, Integer courseId) {
+        CourseType courseType = courseTypeRepository.findById(courseDto.courseTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe un tipo de curso con ID: " + courseDto.courseTypeId()));
+        course.setCourseType(courseType);
+
+        StudyPlanSubject studyPlanSubject = null;
+        if (courseDto.studyPlanSubjectId() != null) {
+            studyPlanSubject = studyPlanSubjectRepository.findById(courseDto.studyPlanSubjectId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "No existe una materia de plan de estudios con ID: " + courseDto.studyPlanSubjectId()));
+
+            if (!studyPlanSubject.getSubject().getId().equals(courseDto.subjectId())) {
+                throw new BadRequestException("La materia del plan de estudios no corresponde a la materia del curso.");
+            }
+
+            if (academicCycle.getDegree() != null
+                    && !studyPlanSubject.getDegree().getId().equals(academicCycle.getDegree().getId())) {
+                throw new BadRequestException("La materia del plan de estudios no corresponde al grado del ciclo académico.");
+            }
+        }
+        course.setStudyPlanSubject(studyPlanSubject);
+
+        Course parent = null;
+        if (courseDto.parentId() != null) {
+            if (courseDto.parentId().equals(courseId)) {
+                throw new BadRequestException("Un curso no puede ser su propio curso padre.");
+            }
+
+            parent = coursesRespository.findById(courseDto.parentId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "No existe el curso padre con ID: " + courseDto.parentId()));
+
+            // evitar ciclos: el curso no puede ser ancestro de su nuevo padre
+            if (courseId != null) {
+                for (Course ancestor = parent.getParentCourse(); ancestor != null; ancestor = ancestor.getParentCourse()) {
+                    if (courseId.equals(ancestor.getId())) {
+                        throw new BadRequestException("El curso padre seleccionado depende de este curso.");
+                    }
+                }
+            }
+        }
+        course.setParentCourse(parent);
+    }
+
     private LocalDate[] validateDatesWithinGrade(CourseRequestDTO courseDto, AcademicCycle academicCycle) {
         LocalDate start = courseDto.startDate() != null ? courseDto.startDate() : academicCycle.getStartDate();
         LocalDate end = courseDto.endDate() != null ? courseDto.endDate() : academicCycle.getEndDate();
@@ -178,6 +227,10 @@ public class CourseServiceImpl implements CourseService {
 
         if (courseRegistrationRepository.existsByCourseId(id)) {
             throw new BadRequestException("No se puede eliminar el curso porque tiene estudiantes inscritos. Retírelos primero.");
+        }
+
+        if (coursesRespository.existsByParentCourseId(id)) {
+            throw new BadRequestException("No se puede eliminar el curso porque otros cursos dependen de él.");
         }
 
         coursesRespository.delete(courseFind);
@@ -219,10 +272,10 @@ public class CourseServiceImpl implements CourseService {
                 () -> new ResourceNotFoundException("No existe ningun curso con el id: " + id));
 
         Integer totalStudents = courseRegistrationRepository.countByCourseIdAndStatus(id, EnrollmentStatus.ACTIVE);
-        Integer ability = courseFind.getAcademicCycle().getAbility() != null ? courseFind.getAcademicCycle().getAbility() : 0;
+        Integer ability = courseFind.getAbility() != null ? courseFind.getAbility()
+                : courseFind.getAcademicCycle().getAbility() != null ? courseFind.getAcademicCycle().getAbility() : 0;
         Integer availableSlots = Math.max(0, ability - totalStudents);
 
-        // 2. Cálculo del porcentaje del curso ya cursado (Evaluaciones CLOSED ponderadas por el peso de su periodo)
         Double evaluatedPercentage = evaluationsRepository.getEvaluatedPercentageByCourse(id, StatusEnum.CLOSED);
         return courseMapper.toFullResponseDTO(courseFind, totalStudents, availableSlots, evaluatedPercentage);
     }
@@ -246,12 +299,10 @@ public class CourseServiceImpl implements CourseService {
             return courseMapper.toResponseDTO(courseFind);
         }
 
-        // con el ciclo cerrado sus cursos quedan congelados (se cerraron en cascada)
         if (courseFind.getAcademicCycle().getStatus() == StatusEnum.CLOSED) {
             throw new BadRequestException("No se puede cambiar el estado del curso porque su ciclo está cerrado. Reabra el ciclo primero.");
         }
 
-        // periodos al 100% y evaluaciones de cada periodo al 100%, si no el promedio final sale incompleto
         if (newState == StatusEnum.CLOSED) {
             academicClosureValidator.requireCourseReadyToClose(id);
         }
@@ -288,8 +339,6 @@ public class CourseServiceImpl implements CourseService {
         Course courseFind = coursesRespository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ningun curso con el id: " + id));
 
-        // Fechas efectivas: las propias del curso o, si no tiene, las heredadas del ciclo (AcademicCycle).
-        // Es el mismo rango que usa PeriodServiceImpl para validar los periodos.
         return new DateRangeAvailableDTO(courseFind.getEffectiveStartDate(), courseFind.getEffectiveEndDate());
     }
 

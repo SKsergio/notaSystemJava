@@ -1,7 +1,7 @@
 package com.sistema.notas.mapper.core;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanSimpleResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanSimpleResponseDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleEditResponseDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleFullResponseDTO;
 import com.sistema.notas.dto.core.academicCycle.AcademicCycleRequestDTO;

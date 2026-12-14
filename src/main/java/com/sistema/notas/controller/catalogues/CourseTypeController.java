@@ -1,8 +1,8 @@
 package com.sistema.notas.controller.catalogues;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeRequestDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeResponseDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeRequestDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.service.catalogue.CourseTypeService;
 import lombok.RequiredArgsConstructor;

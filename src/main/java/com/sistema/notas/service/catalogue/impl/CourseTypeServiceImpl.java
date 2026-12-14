@@ -1,8 +1,8 @@
 package com.sistema.notas.service.catalogue.impl;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeRequestDTO;
-import com.sistema.notas.dto.catalogues.CourseTypeResponseDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeRequestDTO;
+import com.sistema.notas.dto.catalogues.CourseType.CourseTypeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.CourseType;
 import com.sistema.notas.exceptions.BadRequestException;
@@ -10,6 +10,8 @@ import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.catalogues.CourseTypeMapper;
 import com.sistema.notas.respository.catalogues.CourseTypeRepository;
+import com.sistema.notas.respository.core.CoursesRespository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.service.catalogue.CourseTypeService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import lombok.RequiredArgsConstructor;
@@ -31,6 +33,8 @@ public class CourseTypeServiceImpl implements CourseTypeService {
     private final CourseTypeRepository courseTypeRepository;
     private final CourseTypeMapper courseTypeMapper;
     private final PageMapper pageMapper;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
+    private final CoursesRespository coursesRespository;
 
     @Override
     @Transactional
@@ -62,7 +66,13 @@ public class CourseTypeServiceImpl implements CourseTypeService {
     public void delete(Integer id) {
         CourseType courseTypeFind = findOrThrow(id);
 
-        //relacion a futuro: validar que no tenga cursos asignados antes de eliminar
+        if (studyPlanSubjectRepository.existsByCourseTypeId(id)) {
+            throw new BadRequestException("No se puede eliminar el tipo de curso porque está asignado a materias de Planes de Estudio.");
+        }
+
+        if (coursesRespository.existsByCourseTypeId(id)) {
+            throw new BadRequestException("No se puede eliminar el tipo de curso porque está asignado a cursos.");
+        }
 
         courseTypeRepository.delete(courseTypeFind);
     }

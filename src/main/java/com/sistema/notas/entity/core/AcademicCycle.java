@@ -47,13 +47,10 @@ public class AcademicCycle extends AuditableEntity {
     @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher tutor;
 
-    // Muchos Detalles pertenecen a Una Sección (A, B, C...)
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "section_id", nullable = false)
     private Section section;
 
-    // Plan de estudios que rige el ciclo. Obligatorio cuando el nivel educativo del grado usa planes
-    // (EducationLevel.usesStudyPlan); la columna admite NULL para niveles sin plan y filas previas.
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "study_plan_id")
     private StudyPlan studyPlan;

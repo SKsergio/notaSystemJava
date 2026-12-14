@@ -1,6 +1,5 @@
 package com.sistema.notas.mapper.core;
 
-import com.sistema.notas.dto.catalogues.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.core.evaluations.EvaluationEditResponse;
 import com.sistema.notas.entity.catalogues.Period;
 import org.mapstruct.Mapper;
@@ -9,6 +8,7 @@ import org.mapstruct.MappingTarget;
 import org.mapstruct.Mapping;
 import org.mapstruct.ReportingPolicy;
 
+import com.sistema.notas.dto.catalogues.Period.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
 import com.sistema.notas.dto.core.evaluations.EvaluationFullResponseDTO;
 import com.sistema.notas.dto.core.evaluations.EvaluationRequestDTO;

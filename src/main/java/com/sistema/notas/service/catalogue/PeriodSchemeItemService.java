@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue;
 
-import com.sistema.notas.dto.catalogues.PeriodSchemeItemEditResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodSchemeItemRequestDTO;
-import com.sistema.notas.dto.catalogues.PeriodSchemeItemResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodSchemeItemSimpleResponseDTO;
+import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemEditResponseDTO;
+import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemRequestDTO;
+import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemResponseDTO;
+import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemSimpleResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 
 import java.time.LocalDate;

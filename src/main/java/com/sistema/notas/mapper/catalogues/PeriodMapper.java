@@ -1,8 +1,8 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.PeriodRequestDTO;
-import com.sistema.notas.dto.catalogues.PeriodResponseDTO;
-import com.sistema.notas.dto.catalogues.PeriodResponseEditDto;
+import com.sistema.notas.dto.catalogues.Period.PeriodRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseEditDto;
 import com.sistema.notas.entity.catalogues.Period;
 import org.mapstruct.*;
 

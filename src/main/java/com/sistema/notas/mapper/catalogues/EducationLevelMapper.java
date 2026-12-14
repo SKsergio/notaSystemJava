@@ -1,8 +1,8 @@
 package com.sistema.notas.mapper.catalogues;
 
-import com.sistema.notas.dto.catalogues.EducationLevelEditResponseDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelRequestDTO;
-import com.sistema.notas.dto.catalogues.EducationLevelResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelEditResponseDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelRequestDTO;
+import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelResponseDTO;
 import com.sistema.notas.entity.catalogues.EducationLevel;
 import org.mapstruct.*;
 

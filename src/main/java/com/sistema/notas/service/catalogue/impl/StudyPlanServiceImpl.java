@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue.impl;
 
-import com.sistema.notas.dto.catalogues.StudyPlanEditResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanRequestDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanResponseDTO;
-import com.sistema.notas.dto.catalogues.StudyPlanSimpleResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanEditResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanRequestDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanResponseDTO;
+import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanSimpleResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.EducationLevel;
 import com.sistema.notas.entity.catalogues.PeriodScheme;
@@ -16,6 +16,7 @@ import com.sistema.notas.respository.catalogues.EducationLevelRepository;
 import com.sistema.notas.respository.catalogues.PeriodSchemeRepository;
 import com.sistema.notas.respository.catalogues.StudyPlanRepository;
 import com.sistema.notas.respository.core.AcademicCycleRepository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.service.catalogue.StudyPlanService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.StudyPlanSpecification;
@@ -44,6 +45,7 @@ public class StudyPlanServiceImpl implements StudyPlanService {
     private final EducationLevelRepository educationLevelRepository;
     private final PeriodSchemeRepository periodSchemeRepository;
     private final AcademicCycleRepository academicCycleRepository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
 
     @Override
     @Transactional
@@ -98,6 +100,10 @@ public class StudyPlanServiceImpl implements StudyPlanService {
 
         if (academicCycleRepository.existsByStudyPlanId(id)) {
             throw new BadRequestException("No se puede eliminar el plan de estudios porque está asignado a ciclos académicos.");
+        }
+
+        if (studyPlanSubjectRepository.existsByStudyPlanId(id)) {
+            throw new BadRequestException("No se puede eliminar el plan de estudios porque tiene materias asignadas. Elimínelas primero.");
         }
 
         studyPlanRepository.delete(planFind);

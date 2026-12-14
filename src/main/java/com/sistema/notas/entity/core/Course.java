@@ -14,6 +14,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.sistema.notas.entity.AuditableEntity;
+import com.sistema.notas.entity.catalogues.CourseType;
 import com.sistema.notas.entity.catalogues.Subject;
 
 
@@ -42,18 +43,37 @@ public class Course extends AuditableEntity{
     @Column(name = "status", nullable = false)
     private StatusEnum status = StatusEnum.OPEN;
 
-    // Fechas propias del curso (opcionales). Si vienen null, el curso hereda las del AcademicCycle.
-    // Usar getEffectiveStartDate()/getEffectiveEndDate() para validar o mostrar.
     @Column(name = "start_date")
     private LocalDate startDate;
 
     @Column(name = "end_date")
     private LocalDate endDate;
 
+    @Column(name = "evaluation_mode", length = 150, nullable = true)
+    private String evaluationMode;
+
+    @Column(name = "ability")
+    private Integer ability;
+
     //muchos cursos pertenecen a un grado
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "academic_cycle_id", nullable = false)
     private AcademicCycle academicCycle;
+
+    //tipo de curso
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_type_id", nullable = false)
+    private CourseType courseType;
+
+    //plan de materia
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_plan_subject_id", nullable = true)
+    private StudyPlanSubject studyPlanSubject;
+
+    //parent Course
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_course_id", nullable = true)
+    private Course parentCourse;
 
     //muchos cursos pertenecen a una misma materia
     @ManyToOne(fetch = FetchType.LAZY)

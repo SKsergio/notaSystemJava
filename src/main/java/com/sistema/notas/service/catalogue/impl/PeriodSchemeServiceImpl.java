@@ -24,6 +24,7 @@ import com.sistema.notas.respository.catalogues.EducationLevelRepository;
 import com.sistema.notas.respository.catalogues.PeriodSchemeItemRepository;
 import com.sistema.notas.respository.catalogues.PeriodSchemeRepository;
 import com.sistema.notas.respository.catalogues.StudyPlanRepository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.service.catalogue.PeriodSchemeService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 
@@ -41,6 +42,7 @@ public class PeriodSchemeServiceImpl implements PeriodSchemeService {
     private final PeriodSchemeItemRepository periodSchemeItemRepository;
     private final EducationLevelRepository educationLevelRepository;
     private final StudyPlanRepository studyPlanRepository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
 
     @Override
     @Transactional
@@ -81,6 +83,10 @@ public class PeriodSchemeServiceImpl implements PeriodSchemeService {
 
         if (studyPlanRepository.existsByPeriodSchemeId(id)) {
             throw new BadRequestException("No se puede eliminar el esquema porque tiene Planes de Estudio asignados y activos.");
+        }
+
+        if (studyPlanSubjectRepository.existsByPeriodSchemeId(id)) {
+            throw new BadRequestException("No se puede eliminar el esquema porque está asignado a materias de Planes de Estudio.");
         }
 
         // los items son parte del esquema: se eliminan junto con el

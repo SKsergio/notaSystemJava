@@ -3,7 +3,12 @@ import java.time.LocalDate;
 
 public record CourseEditResponseDTO(
         Integer id,
-        double valorityUnity,
+        Double valorityUnity,
+        String evaluationMode,
+        Integer ability,
+        Integer courseTypeId,
+        Integer parentId,
+        Integer studyPlanSubjectId,
         Integer academicCycleId,
         Integer teacherId,
         Integer subjectId,

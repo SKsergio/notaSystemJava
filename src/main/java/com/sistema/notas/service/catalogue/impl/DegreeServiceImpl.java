@@ -1,9 +1,9 @@
 package com.sistema.notas.service.catalogue.impl;
 
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
-import com.sistema.notas.dto.catalogues.DegreeEditResponseDTO;
-import com.sistema.notas.dto.catalogues.DegreeRequestDTO;
-import com.sistema.notas.dto.catalogues.DegreeResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeEditResponseDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeRequestDTO;
+import com.sistema.notas.dto.catalogues.Degree.DegreeResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.catalogues.Degree;
 import com.sistema.notas.entity.catalogues.EducationLevel;
@@ -14,6 +14,7 @@ import com.sistema.notas.mapper.catalogues.DegreeMapper;
 import com.sistema.notas.respository.catalogues.DegreeRespository;
 import com.sistema.notas.respository.catalogues.EducationLevelRepository;
 import com.sistema.notas.respository.core.AcademicCycleRepository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.service.catalogue.DegreeService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.DegreeSpecification;
@@ -41,6 +42,7 @@ public class DegreeServiceImpl implements DegreeService {
 
     //relaciones
     private final AcademicCycleRepository academicCycleRepository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
     private final EducationLevelRepository educationLevelRepository;
 
     @Override
@@ -103,7 +105,11 @@ public class DegreeServiceImpl implements DegreeService {
         Degree oldDegree = findOrThrow(id);
 
         if (academicCycleRepository.existsByDegreeId(id)) {
-            throw new BadRequestException("No se puede eliminar el Grado porque tiene Detalles de Grado asignados y activos.");
+            throw new BadRequestException("No se puede eliminar el Grado porque tiene Ciclos Académicos asignados y activos.");
+        }
+
+        if (studyPlanSubjectRepository.existsByDegreeId(id)) {
+            throw new BadRequestException("No se puede eliminar el Grado porque tiene materias asignadas en Planes de Estudio.");
         }
 
         degreeRespository.delete(oldDegree);

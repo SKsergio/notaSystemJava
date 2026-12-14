@@ -1,7 +1,13 @@
 package com.sistema.notas.controller.catalogues;
 
 import com.sistema.notas.dto.catalogues.*;
-import com.sistema.notas.dto.core.academicCycle.AcademicCycleEditResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodByCycleSubjectResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseEditDto;
+import com.sistema.notas.dto.catalogues.Period.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.catalogue.PeriodService;
