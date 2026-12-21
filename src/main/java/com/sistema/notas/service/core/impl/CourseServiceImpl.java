@@ -14,25 +14,31 @@ import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import com.sistema.notas.dto.generics.DateRangeAvailableDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
-import com.sistema.notas.entity.catalogues.Period;
+import com.sistema.notas.entity.catalogues.CourseType;
 import com.sistema.notas.entity.catalogues.Subject;
 import com.sistema.notas.entity.core.Course;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
+import com.sistema.notas.entity.core.StudyPlanSubject;
 import com.sistema.notas.entity.core.Teacher;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.CourseMapper;
+import com.sistema.notas.respository.catalogues.CourseTypeRepository;
 import com.sistema.notas.respository.catalogues.PeriodRespository;
 import com.sistema.notas.respository.catalogues.SubjectRepository;
 import com.sistema.notas.respository.core.CourseRegistrationRepository;
 import com.sistema.notas.respository.core.CoursesRespository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
+import com.sistema.notas.respository.core.StudyPlanSubjectRepository;
 import com.sistema.notas.respository.core.TeacherRepository;
 import com.sistema.notas.service.core.CourseService;
-import com.sistema.notas.specifications.CatalogoSpecification;
-import com.sistema.notas.specifications.CourseSpecification;
+import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
+import com.sistema.notas.specifications.core.course.CourseSpecification;
+import com.sistema.notas.utils.AcademicClosureValidator;
+import com.sistema.notas.utils.DateRangeValidator;
 
 import lombok.RequiredArgsConstructor;
 
@@ -47,17 +53,19 @@ public class CourseServiceImpl implements CourseService {
 
     // relaciones
     private final TeacherRepository teacherRepository;
-    private final PeriodRespository periodRespository;
     private final SubjectRepository subjectRepository;
-    private final GradeDetailRepository gradeDetailRepository;
+    private final AcademicCycleRepository academicCycleRepository;
     private final CourseRegistrationRepository courseRegistrationRepository;
+    private final CourseTypeRepository courseTypeRepository;
+    private final StudyPlanSubjectRepository studyPlanSubjectRepository;
     // cerrar en cascada
+    private final PeriodRespository periodRespository;
     private final EvaluationsRepository evaluationsRepository;
+    private final AcademicClosureValidator academicClosureValidator;
 
     @Override
     public CourseResponseDTO save(CourseRequestDTO courseDto) {
-        if (coursesRespository.isCourseDuplicated(courseDto.subjectId(), courseDto.gradeDetailId(),
-                courseDto.periodId())) {
+        if (coursesRespository.isCourseDuplicated(courseDto.subjectId(), courseDto.academicCycleId())) {
             throw new BadRequestException("Ya existe un curso con los detalles especificados");
         }
 
@@ -66,26 +74,27 @@ public class CourseServiceImpl implements CourseService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe el maestro con ID: " + courseDto.teacherId()));
 
-        Period period = periodRespository.findById(courseDto.periodId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("No existe un periodo con el ID: " + courseDto.periodId()));
-
         Subject subject = subjectRepository.findById(courseDto.subjectId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe una materia con ID: " + courseDto.subjectId()));
 
-        GradeDetail gradeDetail = gradeDetailRepository.findById(courseDto.gradeDetailId())
+        AcademicCycle academicCycle = academicCycleRepository.findById(courseDto.academicCycleId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
-                                "No existe una detalle grado con ID: " + courseDto.gradeDetailId()));
+                                "No existe una detalle grado con ID: " + courseDto.academicCycleId()));
+
+        if (academicCycle.getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se pueden crear cursos en un ciclo cerrado.");
+        }
+
+        validateDatesWithinGrade(courseDto, academicCycle);
 
         Course entity = courseMapper.toEntity(courseDto);
 
-        // entity.setStatus(1);//aca hare un enum :C
         entity.setSubject(subject);
         entity.setTeacher(teacher);
-        entity.setPeriod(period);
-        entity.setGradeDetail(gradeDetail);
+        entity.setAcademicCycle(academicCycle);
+        applyExtraRelations(courseDto, entity, academicCycle, null);
 
         Course saved = coursesRespository.save(entity);
         return courseMapper.toResponseDTO(saved);
@@ -97,9 +106,26 @@ public class CourseServiceImpl implements CourseService {
         Course courseFind = coursesRespository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ningun curso con el id: " + id));
 
-        if (coursesRespository.isCourseDuplicatedForUpdate(courseDto.subjectId(), courseDto.gradeDetailId(),
-                courseDto.periodId(), id)) {
-            throw new BadRequestException("Ya existe un courso con estos datos.");
+        // Un curso no se mueve de ciclo: sus inscripciones, periodos y notas pertenecen a ese ciclo
+        if (!courseFind.getAcademicCycle().getId().equals(courseDto.academicCycleId())) {
+            throw new BadRequestException("No se puede cambiar el ciclo de un curso. Elimínelo y créelo en el ciclo correcto.");
+        }
+
+        if (courseFind.getAcademicCycle().getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede editar el curso porque su ciclo está cerrado.");
+        }
+
+        if (courseFind.getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede editar un curso cerrado. Reábralo primero.");
+        }
+
+        // Cambiar la materia cambia que se esta evaluando: solo antes de definir periodos
+        if (!courseFind.getSubject().getId().equals(courseDto.subjectId()) && periodRespository.existsByCourseId(id)) {
+            throw new BadRequestException("No se puede cambiar la materia de un curso que ya tiene periodos.");
+        }
+
+        if (coursesRespository.isCourseDuplicatedForUpdate(courseDto.subjectId(), courseDto.academicCycleId(),id)) {
+            throw new BadRequestException("Ya existe un curso con estos datos.");
         }
 
         // validaciones
@@ -107,39 +133,112 @@ public class CourseServiceImpl implements CourseService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe el maestro con ID: " + courseDto.teacherId()));
 
-        Period period = periodRespository.findById(courseDto.periodId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException("No existe un periodo con el ID: " + courseDto.periodId()));
-
         Subject subject = subjectRepository.findById(courseDto.subjectId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException("No existe una materia con ID: " + courseDto.subjectId()));
 
-        GradeDetail gradeDetail = gradeDetailRepository.findById(courseDto.gradeDetailId())
-                .orElseThrow(
-                        () -> new ResourceNotFoundException(
-                                "No existe una detalle grado con ID: " + courseDto.gradeDetailId()));
+        AcademicCycle academicCycle = courseFind.getAcademicCycle();
+
+        LocalDate[] range = validateDatesWithinGrade(courseDto, academicCycle);
+
+        DateRangeValidator.requireNoChildrenOutside(
+                periodRespository.countOutsideRangeByCourse(id, range[0], range[1]),
+                "periodos", range[0], range[1]);
 
         courseFind.setSubject(subject);
         courseFind.setTeacher(teacher);
-        courseFind.setPeriod(period);
-        courseFind.setGradeDetail(gradeDetail);
+        applyExtraRelations(courseDto, courseFind, academicCycle, id);
 
         courseMapper.updateEntityFromDTO(courseDto, courseFind);
         return courseMapper.toResponseDTO(courseFind);
     }
 
+   
+    private void applyExtraRelations(CourseRequestDTO courseDto, Course course, AcademicCycle academicCycle, Integer courseId) {
+        CourseType courseType = courseTypeRepository.findById(courseDto.courseTypeId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "No existe un tipo de curso con ID: " + courseDto.courseTypeId()));
+        course.setCourseType(courseType);
+
+        StudyPlanSubject studyPlanSubject = null;
+        if (courseDto.studyPlanSubjectId() != null) {
+            studyPlanSubject = studyPlanSubjectRepository.findById(courseDto.studyPlanSubjectId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "No existe una materia de plan de estudios con ID: " + courseDto.studyPlanSubjectId()));
+
+            if (!studyPlanSubject.getSubject().getId().equals(courseDto.subjectId())) {
+                throw new BadRequestException("La materia del plan de estudios no corresponde a la materia del curso.");
+            }
+
+            if (academicCycle.getDegree() != null
+                    && !studyPlanSubject.getDegree().getId().equals(academicCycle.getDegree().getId())) {
+                throw new BadRequestException("La materia del plan de estudios no corresponde al grado del ciclo académico.");
+            }
+        }
+        course.setStudyPlanSubject(studyPlanSubject);
+
+        Course parent = null;
+        if (courseDto.parentId() != null) {
+            if (courseDto.parentId().equals(courseId)) {
+                throw new BadRequestException("Un curso no puede ser su propio curso padre.");
+            }
+
+            parent = coursesRespository.findById(courseDto.parentId())
+                    .orElseThrow(() -> new ResourceNotFoundException(
+                            "No existe el curso padre con ID: " + courseDto.parentId()));
+
+            // evitar ciclos: el curso no puede ser ancestro de su nuevo padre
+            if (courseId != null) {
+                for (Course ancestor = parent.getParentCourse(); ancestor != null; ancestor = ancestor.getParentCourse()) {
+                    if (courseId.equals(ancestor.getId())) {
+                        throw new BadRequestException("El curso padre seleccionado depende de este curso.");
+                    }
+                }
+            }
+        }
+        course.setParentCourse(parent);
+    }
+
+    private LocalDate[] validateDatesWithinGrade(CourseRequestDTO courseDto, AcademicCycle academicCycle) {
+        LocalDate start = courseDto.startDate() != null ? courseDto.startDate() : academicCycle.getStartDate();
+        LocalDate end = courseDto.endDate() != null ? courseDto.endDate() : academicCycle.getEndDate();
+
+        DateRangeValidator.requireWithin(start, end,
+                academicCycle.getStartDate(), academicCycle.getEndDate(),
+                "el curso", "el grado");
+
+        return new LocalDate[]{start, end};
+    }
+
     @Override
+    @Transactional
     public void delete(Integer id) {
         Course courseFind = coursesRespository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No existe ningun curso con esta id"));
+
+        if (courseFind.getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede eliminar un curso cerrado.");
+        }
+
+        // Igual que periodos y evaluaciones: no se borra un padre con hijos activos
+        if (periodRespository.existsByCourseId(id)) {
+            throw new BadRequestException("No se puede eliminar el curso porque tiene periodos registrados. Elimínelos primero.");
+        }
+
+        if (courseRegistrationRepository.existsByCourseId(id)) {
+            throw new BadRequestException("No se puede eliminar el curso porque tiene estudiantes inscritos. Retírelos primero.");
+        }
+
+        if (coursesRespository.existsByParentCourseId(id)) {
+            throw new BadRequestException("No se puede eliminar el curso porque otros cursos dependen de él.");
+        }
 
         coursesRespository.delete(courseFind);
     }
 
     @Override
     public PaginateResponse<CourseResponseDTO> obtenerCoursePaginados(int page, int size, String search,
-            LocalDate fromDate, LocalDate toDate) {
+                                                                      LocalDate fromDate, LocalDate toDate) {
         Pageable pagable = PageRequest.of(page, size);
 
         Specification<Course> filtros = Specification
@@ -161,8 +260,9 @@ public class CourseServiceImpl implements CourseService {
                 .map(co -> new CourseSimpleResponseDTO(
                         co.getId(),
                         co.getName(),
+                        co.getAcademicCycle().getId(),
                         co.getCode(), co.getStatus(), co.getTotalStudents(),
-                        co.getGradeDetail().getYear()))
+                        co.getAcademicCycle().getYear()))
                 .toList();
     }
 
@@ -172,11 +272,11 @@ public class CourseServiceImpl implements CourseService {
                 () -> new ResourceNotFoundException("No existe ningun curso con el id: " + id));
 
         Integer totalStudents = courseRegistrationRepository.countByCourseIdAndStatus(id, EnrollmentStatus.ACTIVE);
-        Integer ability = courseFind.getGradeDetail().getAbility() != null ? courseFind.getGradeDetail().getAbility() : 0;
+        Integer ability = courseFind.getAbility() != null ? courseFind.getAbility()
+                : courseFind.getAcademicCycle().getAbility() != null ? courseFind.getAcademicCycle().getAbility() : 0;
         Integer availableSlots = Math.max(0, ability - totalStudents);
 
-        // 2. Cálculo del porcentaje ya cursado (Evaluaciones en estado CLOSED)
-        Double evaluatedPercentage = evaluationsRepository.getEvaluatedPercentage(id, StatusEnum.CLOSED);
+        Double evaluatedPercentage = evaluationsRepository.getEvaluatedPercentageByCourse(id, StatusEnum.CLOSED);
         return courseMapper.toFullResponseDTO(courseFind, totalStudents, availableSlots, evaluatedPercentage);
     }
 
@@ -199,8 +299,17 @@ public class CourseServiceImpl implements CourseService {
             return courseMapper.toResponseDTO(courseFind);
         }
 
-        // Cascada: Actualizamos todas las evaluaciones de este curso al nuevo estado
+        if (courseFind.getAcademicCycle().getStatus() == StatusEnum.CLOSED) {
+            throw new BadRequestException("No se puede cambiar el estado del curso porque su ciclo está cerrado. Reabra el ciclo primero.");
+        }
+
+        if (newState == StatusEnum.CLOSED) {
+            academicClosureValidator.requireCourseReadyToClose(id);
+        }
+
+        // Cascada: Course -> Period -> Evaluation
         evaluationsRepository.updateEvaluationStatusByCourseId(id, newState);
+        periodRespository.updatePeriodStatusByCourseId(id, newState);
 
         courseFind.setStatus(newState);
         coursesRespository.save(courseFind);
@@ -208,16 +317,29 @@ public class CourseServiceImpl implements CourseService {
     }
 
     @Override
-    public AvailablePercentageResponseDTO obtenerAvailablePercentage(Integer id) {
+    public AvailablePercentageResponseDTO obtenerAvailablePercentage(Integer id, Integer periodId) {
         if (!coursesRespository.existsById(id)) {
             throw new ResourceNotFoundException("No existe el curso con ID: " + id);
         }
 
-        Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(id, null);
+        if (!periodRespository.existsByIdAndCourseId(periodId, id)) {
+            throw new ResourceNotFoundException("No existe el periodo con ID: " + periodId + " para el curso con ID: " + id);
+        }
+
+        Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(periodId, null);
         double remaining = 100.0 - currentAccumulated;
         remaining = Math.max(0.0, remaining);
 
         return new AvailablePercentageResponseDTO(remaining);
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public DateRangeAvailableDTO getAvailableRangeDates(Integer id) {
+        Course courseFind = coursesRespository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("No existe ningun curso con el id: " + id));
+
+        return new DateRangeAvailableDTO(courseFind.getEffectiveStartDate(), courseFind.getEffectiveEndDate());
     }
 
 }

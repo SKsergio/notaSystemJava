@@ -5,8 +5,8 @@ import jakarta.validation.constraints.Positive;
 
 public record DegreeEnrollmentRequestDTO(
         @NotNull(message = "El Grado es obligatorio.")
-        @Positive(message = "El ID del detalle de Grado debe ser un número positivo válido.")
-        Integer gradeDetailId,
+        @Positive(message = "El ID del ciclo académico debe ser un número positivo válido.")
+        Integer academicCycleId,
 
         @NotNull(message = "El estudiante asignado es obligatorio.")
         @Positive(message = "El ID del estudiante debe ser un número positivo válido.")

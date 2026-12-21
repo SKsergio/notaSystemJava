@@ -1,6 +1,13 @@
 package com.sistema.notas.controller.catalogues;
 
 import com.sistema.notas.dto.catalogues.*;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodByCycleSubjectResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodRequestDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseDTO;
+import com.sistema.notas.dto.catalogues.Period.PeriodResponseEditDto;
+import com.sistema.notas.dto.catalogues.Period.PeriodSimpleResponseDto;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.dto.generics.StatusUpdateRequestDTO;
 import com.sistema.notas.service.catalogue.PeriodService;
@@ -32,16 +39,44 @@ public class PeriodController {
     public ResponseEntity<PaginateResponse<PeriodResponseDTO>> getPeriods(
             @RequestParam(defaultValue = "0") int page,
             @RequestParam(defaultValue = "10") int size,
-
+            @RequestParam(required = false) String search,
+            @RequestParam(required = false) Integer courseId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate){
         return ResponseEntity.ok(
-                periodService.obtenerPeriodsPaginados(page, size, fromDate, toDate ));
+                periodService.obtenerPeriodsPaginados(page, size, search, courseId, fromDate, toDate));
     }
 
+    // courseId opcional: sin el trae los periodos de todos los cursos
     @GetMapping("all")
-    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods() {
-        return ResponseEntity.status(HttpStatus.OK).body(periodService.listartoSelects());
+    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods(@RequestParam(required = false) Integer courseId) {
+        return ResponseEntity.status(HttpStatus.OK).body(periodService.listartoSelects(courseId));
+    }
+
+    @PostMapping("generate-by-cycle")
+    public ResponseEntity<GeneratePeriodsResponseDTO> generateForCycle(
+            @Valid @RequestBody GeneratePeriodsRequestDTO request) {
+        return ResponseEntity.status(HttpStatus.CREATED).body(periodService.generateForCycle(request));
+    }
+
+    @GetMapping("allByGrade/{academicCycleId}")
+    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriodsByGrade(
+            @PathVariable Integer academicCycleId
+    ) {
+        return ResponseEntity.ok(periodService.periodsByGrades(academicCycleId));
+    }
+
+    @GetMapping("by-cycle-subject")
+    public ResponseEntity<List<PeriodByCycleSubjectResponseDTO>> getPeriodsByCycleAndSubject(
+            @RequestParam Integer academicCycleId,
+            @RequestParam Integer subjectId) {
+        return ResponseEntity.ok(periodService.periodsByCycleAndSubject(academicCycleId, subjectId));
+    }
+
+    @GetMapping("edit/{id}")
+    public ResponseEntity<PeriodResponseEditDto> getAcademicCycleEdit(@PathVariable Integer id) {
+        PeriodResponseEditDto responseDTO = periodService.obtenerPeriodEdit(id);
+        return ResponseEntity.status(HttpStatus.OK).body(responseDTO);
     }
 
     @PatchMapping("/{id}")

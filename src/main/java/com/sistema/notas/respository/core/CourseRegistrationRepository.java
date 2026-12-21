@@ -14,19 +14,20 @@ import com.sistema.notas.entity.core.CourseRegistration;
 import com.sistema.notas.entity.enums.EnrollmentStatus;
 
 public interface CourseRegistrationRepository
-                extends JpaRepository<CourseRegistration, Integer>, JpaSpecificationExecutor<CourseRegistration> {
+        extends JpaRepository<CourseRegistration, Integer>,
+        JpaSpecificationExecutor<CourseRegistration> {
 
         @Query("SELECT COUNT(cr) > 0 FROM CourseRegistration cr WHERE cr.course.id = :courseId AND cr.student.id = :studentId")
         boolean isEnrollmentDuplicated(
-                        @Param("courseId") Integer courseId,
-                        @Param("studentId") Integer studentId);
+                @Param("courseId") Integer courseId,
+                @Param("studentId") Integer studentId);
 
         @Modifying
         @Query("UPDATE CourseRegistration cr SET cr.status = :newStatus WHERE cr.course.id = :courseId AND cr.status = :oldStatus")
         void updateStatusByCourseId(
-                        @Param("courseId") Integer courseId,
-                        @Param("oldStatus") EnrollmentStatus oldStatus,
-                        @Param("newStatus") EnrollmentStatus newStatus);
+                @Param("courseId") Integer courseId,
+                @Param("oldStatus") EnrollmentStatus oldStatus,
+                @Param("newStatus") EnrollmentStatus newStatus);
 
         // 1. Devuelve los IDs de los alumnos que YA están en este cursi exacto
         @Query("SELECT co.student.id FROM CourseRegistration co WHERE co.course.id = :courseId AND co.student.id IN :studentIds")
@@ -50,23 +51,33 @@ public interface CourseRegistrationRepository
         // Filtra las inscripciones Activas de este Alumno, PERO cruza la tabla (JOIN) con Course
         // para asegurarse de que esos cursos realmente pertenecen al Grado que estamos consultando.
         // El "JOIN FETCH" es un truco Senior para traerte los datos del curso de un solo golpe y evitar el error N+1.
-        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.gradeDetail.id = :gradeDetailId AND cr.status = :status")
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId AND cr.status = :status")
         List<CourseRegistration> findActiveCoursesByStudentAndGrade(
                 @Param("studentId") Integer studentId,
-                @Param("gradeDetailId") Integer gradeDetailId,
+                @Param("academicCycleId") Integer academicCycleId,
                 @Param("status") EnrollmentStatus status
         );
 
         Page<CourseRegistration> findByCourseIdAndStatus(Integer courseId, EnrollmentStatus status, Pageable pageable);
 
-        boolean existsByStudentIdAndCourseIdAndStatus(Integer studentId, Integer courseId, EnrollmentStatus status);
+        boolean existsByStudentIdAndCourseIdAndStatus(
+                Integer studentId,
+                Integer courseId,
+                EnrollmentStatus status
+        );
 
-        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.gradeDetail.id = :gradeDetailId")
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId")
         List<CourseRegistration> findRegistrationsStudents(
-                        @Param("studentId") Integer studentId,
-                        @Param("gradeDetailId") Integer gradeDetailId);
+                @Param("studentId") Integer studentId,
+                @Param("academicCycleId") Integer academicCycleId
+        );
+
+        List<CourseRegistration> findByCourseId(Integer courseId);
 
         Integer countByCourseIdAndStatus(Integer courseId, EnrollmentStatus status);
+
+        boolean existsByCourseId(Integer courseId);
+
         Page<CourseRegistration> findByCourseId(Integer courseId, Pageable pageable);
 
 }

@@ -31,19 +31,19 @@ public class AcademicReportServiceImpl implements AcademicReportService {
 
     @Override
     @Transactional(readOnly = true)
-    public ReportCardDTO generateReportCard(Integer studentId, Integer gradeDetailId) {
+    public ReportCardDTO generateReportCard(Integer studentId, Integer academicCycleId) {
 
         // 1. Validar que el alumno exista y esté matriculado en ese grado
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
 
         DegreeEnrollment enrollment = degreeEnrollmentRepository
-                .findActiveEnrollment(studentId, gradeDetailId, EnrollmentStatus.ACTIVE)
+                .findActiveEnrollment(studentId, academicCycleId, EnrollmentStatus.ACTIVE)
                 .orElseThrow(() -> new BadRequestException("El estudiante no está matriculado en este grado activo."));
 
         // 2. Buscar en qué cursos de este grado está inscrito el alumno
         List<CourseRegistration> courses = courseRegistrationRepository
-                .findActiveCoursesByStudentAndGrade(studentId, gradeDetailId, EnrollmentStatus.ACTIVE);
+                .findActiveCoursesByStudentAndGrade(studentId, academicCycleId, EnrollmentStatus.ACTIVE);
 
 
         List<CourseAverageDTO> courseAverages = new ArrayList<>();
@@ -59,13 +59,16 @@ public class AcademicReportServiceImpl implements AcademicReportService {
             double totalEvaluatedPercentage = 0.0; // <-- NUEVO ACUMULADOR
 
             for (EvaluationDetail detail : grades) {
-                double evaluationPercentage = detail.getEvaluation().getPercentage();
+                // % de la evaluacion dentro de su periodo, ponderado por el peso del periodo en el curso
+                // ej: evaluacion 50% de un periodo con peso 30 => aporta 15% al curso
+                double periodWeight = detail.getEvaluation().getPeriod().getWeight();
+                double effectivePercentage = detail.getEvaluation().getPercentage() * periodWeight / 100.0;
 
                 // Sumamos a la nota final
-                courseFinalScore += (detail.getGrade() * evaluationPercentage) / 100.0;
+                courseFinalScore += (detail.getGrade() * effectivePercentage) / 100.0;
 
-                // Sumamos al porcentaje total evaluado
-                totalEvaluatedPercentage += evaluationPercentage;
+                // Sumamos al porcentaje total evaluado (del curso)
+                totalEvaluatedPercentage += effectivePercentage;
             }
 
             // Redondeamos a 2 decimales
@@ -93,7 +96,7 @@ public class AcademicReportServiceImpl implements AcademicReportService {
         return new ReportCardDTO(
                 student.getId(),
                 student.getfullName(),
-                enrollment.getGradeDetail().getFullName(),
+                enrollment.getAcademicCycle().getFullName(),
                 globalAverage,
                 courseAverages
         );

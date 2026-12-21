@@ -15,11 +15,11 @@ import org.springframework.web.bind.annotation.RestController;
 public class AcademicReporController {
     private final AcademicReportService academicReportService;
 
-    @GetMapping("/report-card/student/{studentId}/grade/{gradeDetailId}")
+    @GetMapping("/report-card/student/{studentId}/grade/{academicCycleId}")
     public ResponseEntity<ReportCardDTO> getReportCard(
             @PathVariable Integer studentId,
-            @PathVariable Integer gradeDetailId) {
+            @PathVariable Integer academicCycleId) {
 
-        return ResponseEntity.ok(academicReportService.generateReportCard(studentId, gradeDetailId));
+        return ResponseEntity.ok(academicReportService.generateReportCard(studentId, academicCycleId));
     }
 }

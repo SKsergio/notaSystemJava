@@ -1,0 +1,10 @@
+target/
+uploads/
+.git/
+.idea/
+.claude/
+*.iml
+.env
+*.sql
+*.patch
+documentation/

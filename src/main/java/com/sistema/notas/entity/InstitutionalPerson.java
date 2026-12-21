@@ -1,19 +1,26 @@
 package com.sistema.notas.entity;
 
-import jakarta.persistence.Transient; 
+import jakarta.persistence.*;
 import java.time.LocalDate;
-
 import com.sistema.notas.entity.enums.GenderEnum;
 
-import jakarta.persistence.Column;
-import jakarta.persistence.EnumType;
-import jakarta.persistence.Enumerated;
-import jakarta.persistence.MappedSuperclass;
-import lombok.Data;
+import lombok.*;
+import org.hibernate.annotations.SQLDelete;
+import org.hibernate.annotations.SQLRestriction;
+import lombok.EqualsAndHashCode;
+
 import java.time.Period;
 
-@MappedSuperclass
-@Data
+@Entity
+@Table(name = "people", uniqueConstraints = {
+        @UniqueConstraint(name = "uk_people_tenant_dui_active", columnNames = {"tenant_id", "dui", "active_key"})
+})
+@Inheritance(strategy = InheritanceType.JOINED)
+@Getter @Setter
+@NoArgsConstructor
+@EqualsAndHashCode(callSuper = true)
+@SQLDelete(sql = "UPDATE people SET active = false WHERE id = ?")
+@SQLRestriction("active = true")
 public class InstitutionalPerson extends AuditableEntity{
     
     @Column(name = "first_name", length = 25, nullable = false)
@@ -47,6 +54,13 @@ public class InstitutionalPerson extends AuditableEntity{
     @Column(name = "birth_date", nullable = false)
     private LocalDate birthDate;
 
+    @Column(name = "dui", nullable = true, length = 10)
+    private String dui;
+
+    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
+    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
+
     @Transient
     public Integer getAge() {
         if (this.birthDate == null) {
@@ -63,5 +77,4 @@ public class InstitutionalPerson extends AuditableEntity{
         String completeName = this.firstName + " " + this.firstLastName;
         return completeName; 
     }
-    
 }

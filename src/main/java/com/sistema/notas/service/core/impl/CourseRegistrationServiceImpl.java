@@ -26,8 +26,8 @@ import com.sistema.notas.respository.core.CourseRegistrationRepository;
 import com.sistema.notas.respository.core.CoursesRespository;
 import com.sistema.notas.respository.core.StudentRepository;
 import com.sistema.notas.service.core.CourseRegistrationService;
-import com.sistema.notas.specifications.CatalogoSpecification;
-import com.sistema.notas.specifications.CourseRegistrationSpecification;
+import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
+import com.sistema.notas.specifications.core.course.CourseRegistrationSpecification;
 import org.springframework.data.domain.Pageable;
 
 import lombok.RequiredArgsConstructor;
@@ -75,7 +75,7 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
                         () -> new ResourceNotFoundException("No existe ningun curso con el ID: " + requestDTO.courseId()));
 
         List<Integer> validEnrolledIds = degreeEnrollmentRepository.findValidEnrolledStudentIds(
-                course.getGradeDetail().getId(),
+                course.getAcademicCycle().getId(),
                 requestDTO.studentIds(),
                 EnrollmentStatus.ACTIVE
         );
@@ -157,7 +157,14 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
         registrationFind.setStatus(status);
         return courseRegistrationMapper.toResponseDTO(registrationFind);
     }
+    @Override
+    public List<CourseRegistrationResponseDTO> findByCourse(Integer courseId) {
 
+        List<CourseRegistration> registrations =
+                courseRegistrationRepository.findByCourseId(courseId);
+
+        return courseRegistrationMapper.toResponseDTOList(registrations);
+    }
     @Transactional(readOnly = true)
     @Override
     public PaginateResponse<CourseRegistrationResponseDTO> getRegistrationByCourse(int page, int size,Integer CourseId) {

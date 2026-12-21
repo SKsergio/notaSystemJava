@@ -1,10 +1,12 @@
 package com.sistema.notas.dto.core.teacher;
 
+import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
 
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailAssignedDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleAssignedDTO;
+import com.sistema.notas.entity.enums.GenderEnum;
 
 public record TeacherFullResponseDTO(
         Integer id,
@@ -17,6 +19,8 @@ public record TeacherFullResponseDTO(
         String routePhoto,
         String speciality,
         LocalDateTime createdAt,
-        List<GradeDetailAssignedDTO> assignedGrades,
+        GenderEnum gender,
+        LocalDate birthDate,
+        List<AcademicCycleAssignedDTO> assignedGrades,
         List<CourseSimpleResponseDTO> assignedCourses
 ) {}

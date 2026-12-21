@@ -16,8 +16,8 @@ public record StudentFullResponseDTO(
         String phoneNumber,
         LocalDate birthDate,
         String currentDegree,
-        Integer gradeDetailId
-        // grade details current
+        Integer academicCycleId
+        // ciclo académico actual
         // cum global(calculado en base a sus calificaciones)
         // historial de cursos con sus calificaciones
         // historial de grades con sus detalles

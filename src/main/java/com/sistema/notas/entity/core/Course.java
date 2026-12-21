@@ -8,19 +8,21 @@ import lombok.NoArgsConstructor;
 import lombok.Setter;
 
 import java.beans.Transient;
+import java.time.LocalDate;
 
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 import com.sistema.notas.entity.AuditableEntity;
-import com.sistema.notas.entity.catalogues.Period;
+import com.sistema.notas.entity.catalogues.CourseType;
 import com.sistema.notas.entity.catalogues.Subject;
 
 
 @Entity
-@Table(name = "courses", 
+@Table(name = "courses",
     uniqueConstraints = {
-        @UniqueConstraint(columnNames = {"grade_detail_id", "subject_id", "period_id"})
+        @UniqueConstraint(name = "uk_courses_cycle_subject_active",
+                columnNames = {"academic_cycle_id", "subject_id", "active_key"})
     }
 )
 @Getter @Setter
@@ -29,6 +31,10 @@ import com.sistema.notas.entity.catalogues.Subject;
 @SQLDelete(sql = "UPDATE courses SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class Course extends AuditableEntity{
+    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
+    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
+
     @Column(name = "valoraty_unity")
     private double valorityUnity;
 
@@ -37,10 +43,37 @@ public class Course extends AuditableEntity{
     @Column(name = "status", nullable = false)
     private StatusEnum status = StatusEnum.OPEN;
 
+    @Column(name = "start_date")
+    private LocalDate startDate;
+
+    @Column(name = "end_date")
+    private LocalDate endDate;
+
+    @Column(name = "evaluation_mode", length = 150, nullable = true)
+    private String evaluationMode;
+
+    @Column(name = "ability")
+    private Integer ability;
+
     //muchos cursos pertenecen a un grado
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "grade_detail_id", nullable = false)
-    private GradeDetail gradeDetail;
+    @JoinColumn(name = "academic_cycle_id", nullable = false)
+    private AcademicCycle academicCycle;
+
+    //tipo de curso
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "course_type_id", nullable = false)
+    private CourseType courseType;
+
+    //plan de materia
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "study_plan_subject_id", nullable = true)
+    private StudyPlanSubject studyPlanSubject;
+
+    //parent Course
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "parent_course_id", nullable = true)
+    private Course parentCourse;
 
     //muchos cursos pertenecen a una misma materia
     @ManyToOne(fetch = FetchType.LAZY)
@@ -52,33 +85,43 @@ public class Course extends AuditableEntity{
     @JoinColumn(name = "teacher_id", nullable = false)
     private Teacher teacher;
 
-    //muchas materias pertenecen a un curso
-    @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "period_id", nullable = false)
-    private Period period;
-
-
     @Transient
     public String getName() {
-        if (this.subject == null || this.gradeDetail.getSection() == null) {
+        if (this.subject == null || this.academicCycle.getSection() == null) {
             return null;
         }
         
-        return  this.subject.getName() + " - " + this.gradeDetail.getSection().getCode() + " (" + this.gradeDetail.getYear() + ")";
+        return this.subject.getName()  + "-" + this.academicCycle.getCode();
     }
 
     @Transient
     public String getCode() {
-        if (this.gradeDetail.getDegree() == null || this.subject == null) {
+        if (this.academicCycle.getDegree() == null || this.subject == null) {
             return null;
         }
         
-        return (this.subject.getCode() + "-" + this.gradeDetail.getDegree().getCode()).toUpperCase();
+        return (this.academicCycle.getCode() +  "-" + this.subject.getCode()).toUpperCase();
+    }
+
+    @Transient
+    public LocalDate getEffectiveStartDate() {
+        if (this.startDate != null) {
+            return this.startDate;
+        }
+        return this.academicCycle != null ? this.academicCycle.getStartDate() : null;
+    }
+
+    @Transient
+    public LocalDate getEffectiveEndDate() {
+        if (this.endDate != null) {
+            return this.endDate;
+        }
+        return this.academicCycle != null ? this.academicCycle.getEndDate() : null;
     }
 
     @Transient
     public Integer getTotalStudents() {
-//        if (this.gradeDetail.getDegree() == null || this.subject == null) {
+//        if (this.academicCycle.getDegree() == null || this.subject == null) {
 //            return null;
 //        }
 

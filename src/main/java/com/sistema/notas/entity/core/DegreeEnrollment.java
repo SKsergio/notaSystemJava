@@ -11,7 +11,7 @@ import org.hibernate.annotations.SQLRestriction;
 
 @Entity
 // @Table(name = "degree_enrollment", uniqueConstraints = {
-//         @UniqueConstraint(columnNames = {"student_id", "grade_detail_id"})
+//         @UniqueConstraint(columnNames = {"student_id", "academic_cycle_id"})
 // })
 @Getter @Setter
 @EqualsAndHashCode(callSuper = true)
@@ -19,10 +19,10 @@ import org.hibernate.annotations.SQLRestriction;
 @SQLRestriction("active = true")
 public class DegreeEnrollment extends AuditableEntity {
 
-    //muchos detalles de grado pertenecen a una matricula
+    //muchos ciclos académicos pertenecen a una matricula
     @ManyToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "grade_detail_id", nullable = false)
-    private GradeDetail gradeDetail;
+    @JoinColumn(name = "academic_cycle_id", nullable = false)
+    private AcademicCycle academicCycle;
 
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "student_id", nullable = false)

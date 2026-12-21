@@ -27,4 +27,9 @@ public class CatalogueMapper {
                 entity.getCreatedAt()
         );
     }
+
+    public void updateEntity(CatalogueRequestDto request, AbstractCatalogo entity) {
+        entity.setName(request.name());
+        entity.setCode(request.code());
+    }
 }

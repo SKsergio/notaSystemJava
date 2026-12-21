@@ -1,16 +1,14 @@
 package com.sistema.notas.service.core.impl;
 
 import java.time.LocalDate;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.Map;
-import java.util.Optional;
+import java.util.*;
 import java.util.stream.Collectors;
 
 import com.sistema.notas.entity.core.DegreeEnrollment;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.enums.EnrollmentStatus;
 import com.sistema.notas.respository.core.DegreeEnrollmentRepository;
+import com.sistema.notas.respository.core.PersonRepository;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
@@ -31,9 +29,9 @@ import com.sistema.notas.mapper.core.StudentMapper;
 import com.sistema.notas.respository.core.StudentRepository;
 import com.sistema.notas.service.core.StudentService;
 import com.sistema.notas.service.fileStorage.FileStorageService;
-import com.sistema.notas.specifications.CatalogoSpecification;
-import com.sistema.notas.specifications.StudentSpecification;
-
+import com.sistema.notas.service.security.UserProvisioningService;
+import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
+import com.sistema.notas.specifications.core.people.StudentSpecification;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 
@@ -41,27 +39,39 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class StudentServiceImpl implements StudentService {
 
+    //inyección de dependencias
+    private final UserProvisioningService userProvisioningService;
     private final StudentRepository studentRepository;
     private final StudentMapper studentMapper;
     private final PageMapper pageMapper;
-    // servicio de imagenes
+    private final PersonRepository personRepository;
     private final FileStorageService fileStorageService;
     private final DegreeEnrollmentRepository degreeEnrollmentRepository;
 
     @Override
     public StudentResponseDTO save(StudentRequestDTO studentRequestDTO) {
-        if (studentRepository.existsByEmail(studentRequestDTO.email())) {
+        if (personRepository.existsByEmail(studentRequestDTO.email())) {
             throw new BadRequestException(
-                    "Ya hay un estudiante Registrado con el correo: " + studentRequestDTO.email());
+                    "Ya hay una persona registrada con el correo: " + studentRequestDTO.email());
+        }
+
+        if (studentRepository.existsByCarnet(studentRequestDTO.carnet())) {
+            throw new BadRequestException(
+                    "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
         }
 
         Student entity = studentMapper.toEntity(studentRequestDTO);
+
         if (studentRequestDTO.photo() != null && !studentRequestDTO.photo().isEmpty()) {
             String fileName = fileStorageService.storeFile(studentRequestDTO.photo());
             entity.setRoutePhoto(fileName);
         }
 
         Student saved = studentRepository.save(entity);
+
+        //crear usuario global para el estudiante
+        userProvisioningService.provisionUserForCurrentTenant(saved.getEmail(), "STUDENT", saved.getId());
+        
         return studentMapper.toResponseDTO(saved);
     }
 
@@ -71,12 +81,18 @@ public class StudentServiceImpl implements StudentService {
         Student studentFind = studentRepository.findById(id).orElseThrow(
                 () -> new BadRequestException("No se encontró el estudiante con id: " + id));
 
-        if (studentRepository.existsByEmailAndIdNot(studentRequestDTO.email(), id)) {
+        if (personRepository.existsByEmailAndIdNot(studentRequestDTO.email(), id)) {
             throw new BadRequestException(
                     "Ya hay un estudiante Registrado con el correo: " + studentRequestDTO.email());
         }
 
+        if (studentRepository.existsByCarnetAndIdNot(studentRequestDTO.carnet(), id)) {
+            throw new BadRequestException(
+                    "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
+        }
+
         studentMapper.updateEntityFromDTO(studentRequestDTO, studentFind);
+
         if (studentRequestDTO.photo() != null && !studentRequestDTO.photo().isEmpty()) {
             // obtener nombre de la antigua
             String oldNamePhoto = studentFind.getRoutePhoto();
@@ -97,61 +113,57 @@ public class StudentServiceImpl implements StudentService {
         Student studentFind = studentRepository.findById(id).orElseThrow(
                 () -> new BadRequestException("No se encontró el estudiante con id: " + id));
         studentRepository.delete(studentFind);
+        userProvisioningService.deactivateAccessForCurrentTenant(id, "STUDENT");
     }
 
     @Override
-    public PaginateResponse<StudentResponseDTO> obtenerStudentPaginados(int page, int size, String search,
-                                                                        LocalDate startDate, LocalDate endDate) {
-
-        Pageable pagable = PageRequest.of(page, size);
+    public PaginateResponse<StudentResponseDTO> obtenerStudentPaginados(int page, int size, String search, LocalDate startDate, LocalDate endDate) {
+        Pageable pageable = PageRequest.of(page, size);
 
         Specification<Student> filtros = Specification
-                .where(StudentSpecification.search(search))
+                .where(StudentSpecification.searchAll(search))
                 .and(CatalogoSpecification.<Student>createdBetween(startDate, endDate));
 
-        // 1. Consulta principal (1 Query)
-        Page<Student> students = studentRepository.findAll(filtros, pagable);
+        Page<Student> studentsPage = studentRepository.findAll(filtros, pageable);
 
-        // 2. Extraemos los IDs de los alumnos de esta página específica (Máximo 10 o 20 IDs)
-        List<Integer> studentIds = students.getContent().stream()
-                .map(Student::getId)
-                .toList();
+        Map<Integer, String> studentDegreeMap = getActiveDegreesMapForStudents(studentsPage.getContent());
 
-        int currentYear = LocalDate.now().getYear(); // Te dará 2026 dinámicamente
-        List<DegreeEnrollment> activeEnrollments = new ArrayList<>();
-
-        // 3. Segunda Consulta en lote (1 Query extra, evita el N+1)
-        // Validamos que la lista no esté vacía para que la cláusula IN de SQL no explote
-        if (!studentIds.isEmpty()) {
-            activeEnrollments = degreeEnrollmentRepository.findActiveEnrollmentsByStudentIdsAndYear(
-                    studentIds, currentYear, EnrollmentStatus.ACTIVE);
-        }
-
-        // 4. Creamos un diccionario (Map) para búsquedas ultrarrápidas O(1) en memoria
-        // Llave: ID del estudiante | Valor: Nombre completo del grado
-        Map<Integer, String> studentDegreeMap = activeEnrollments.stream()
-                .collect(Collectors.toMap(
-                        en -> en.getStudent().getId(),
-                        en -> en.getGradeDetail().getFullName()
-                ));
-
-        // 5. Transformamos cada Student de la base de datos a su DTO inyectando el grado
-        Page<StudentResponseDTO> dtoPage = students.map(student -> {
-            // Sacamos el grado del mapa (o el default)
+        Page<StudentResponseDTO> dtoPage = studentsPage.map(student -> {
             String grado = studentDegreeMap.getOrDefault(student.getId(), "No matriculado");
-
-            // ¡MapStruct hace la magia y crea el record inmutable con el grado incluido!
             return studentMapper.toResponseDTOWithDegree(student, grado);
         });
 
-        // 6. Usamos tu pageMapper pasando un mapper de identidad (dto -> dto)
         return pageMapper.toPaginateResponse(dtoPage, dto -> dto);
+    }
+
+
+    // Método privado de apoyo dentro de StudentService
+    private Map<Integer, String> getActiveDegreesMapForStudents(List<Student> students) {
+        List<Integer> studentIds = students.stream()
+                .map(Student::getId)
+                .toList();
+
+        if (studentIds.isEmpty()) {
+            return Collections.emptyMap();
+        }
+
+        LocalDate currentDate = LocalDate.now();
+
+        List<DegreeEnrollment> activeEnrollments = degreeEnrollmentRepository
+                .findActiveEnrollmentsByStudentIdsAndDate(studentIds, currentDate, EnrollmentStatus.ACTIVE);
+
+        return activeEnrollments.stream()
+                .collect(Collectors.toMap(
+                        en -> en.getStudent().getId(),
+                        en -> en.getAcademicCycle().getFullName(),
+                        (existing, replacement) -> existing // Por si un alumno tiene 2 matrículas activas por error, no crashea
+                ));
     }
 
     @Override
     public List<StudentSimpleResponseDTO> listartoSelect(String search) {
         Specification<Student> filtros = Specification
-                .where(StudentSpecification.search(search));
+                .where(StudentSpecification.searchAll(search));
 
         List<Student> students = studentRepository.findAll(filtros);
 
@@ -165,16 +177,16 @@ public class StudentServiceImpl implements StudentService {
         Student studentFind = studentRepository.findById(id).orElseThrow(
                 () -> new BadRequestException("No se encontró el estudiante con id: " + id));
 
-        int currentYear = LocalDate.now().getYear();
+        LocalDate currentDate = LocalDate.now();
 
         // Buscamos el detalle del grado
-        Optional<GradeDetail> gradeDetailOpt = degreeEnrollmentRepository.findCurrentGradeDetail(
-                studentFind.getId(), currentYear, EnrollmentStatus.ACTIVE);
+        Optional<AcademicCycle> academicCycleOpt = degreeEnrollmentRepository.findCurrentAcademicCycle(
+                studentFind.getId(), currentDate, EnrollmentStatus.ACTIVE);
 
-        String degreeName = gradeDetailOpt.map(GradeDetail::getFullName).orElse("No matriculado");
-        Integer gradeDetailId = gradeDetailOpt.map(GradeDetail::getId).orElse(null);
+        String degreeName = academicCycleOpt.map(AcademicCycle::getFullName).orElse("No matriculado");
+        Integer academicCycleId = academicCycleOpt.map(AcademicCycle::getId).orElse(null);
 
-        return studentMapper.toFullResponse(studentFind, degreeName, gradeDetailId);
+        return studentMapper.toFullResponse(studentFind, degreeName, academicCycleId);
     }
 
     @Override

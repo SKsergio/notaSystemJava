@@ -23,7 +23,7 @@ public interface EvaluationDetailMapper {
     //de entidad a a response
     @Mapping(source = "evaluation.name", target = "evaluationName")
     @Mapping(source = "student.fullName", target = "studentName")
-    @Mapping(source = "evaluation.course.name", target = "courseName")
+    @Mapping(source = "evaluation.period.course.name", target = "courseName")
     EvaluationDetailResponseDTO toResponseDTO(EvaluationDetail entity);
 
     //de request a entidad
@@ -52,7 +52,7 @@ public interface EvaluationDetailMapper {
             evaluation.getId(),
             evaluation.getName(),
             evaluation.getDescription(),
-            evaluation.getCourse().getName(),
+            evaluation.getPeriod().getCourse().getName(),
             evaluation.getPercentage(),
             evaluation.getEndDate(),
             evaluation.getStatus(),

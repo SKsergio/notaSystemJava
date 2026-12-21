@@ -8,14 +8,14 @@ import org.mapstruct.Named;
 import org.mapstruct.ReportingPolicy;
 
 import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
-import com.sistema.notas.dto.core.gradeDetail.GradeDetailAssignedDTO;
+import com.sistema.notas.dto.core.academicCycle.AcademicCycleAssignedDTO;
 import com.sistema.notas.dto.core.teacher.TeacherFullResponseDTO;
 import com.sistema.notas.dto.core.teacher.TeacherRequestDTO;
 import com.sistema.notas.dto.core.teacher.TeacherRequestUpdateDTO;
 import com.sistema.notas.dto.core.teacher.TeacherResponseDTO;
 import com.sistema.notas.dto.core.teacher.TeacherResponseEditDTO;
 import com.sistema.notas.entity.core.Course;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.core.Teacher;
 
 @Mapper(
@@ -44,9 +44,9 @@ public interface TeacherMapper {
 
     @Mapping(source = "section.name", target = "sectionName")
     @Mapping(source = "degree.name", target = "degreeName")
-    GradeDetailAssignedDTO toAssignedDTO(GradeDetail gradeDetail);
+    AcademicCycleAssignedDTO toAssignedDTO(AcademicCycle academicCycle);
 
-    @Mapping(source = "gradeDetail.year", target = "year") 
+    @Mapping(source = "academicCycle.year", target = "year") 
     CourseSimpleResponseDTO toCourseSimpleDTO(Course course);
 
     @Named("mapPhotoUrl")

@@ -1,7 +1,6 @@
 package com.sistema.notas.entity.core;
 
-import org.hibernate.annotations.SQLDelete;
-import org.hibernate.annotations.SQLRestriction;
+import jakarta.persistence.PrimaryKeyJoinColumn;
 
 import com.sistema.notas.entity.InstitutionalPerson;
 
@@ -18,9 +17,8 @@ import lombok.Setter;
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
-@SQLDelete(sql = "UPDATE students SET active = false WHERE id = ?")
-@SQLRestriction("active = true")
+@PrimaryKeyJoinColumn(name = "id")
 public class Student extends InstitutionalPerson{
-    @Column(name ="carnet", nullable = false, length = 10, unique = true)
+    @Column(name ="carnet", nullable = false, length = 10)
     private String carnet;
 }

@@ -6,7 +6,7 @@ import com.sistema.notas.dto.core.degreeEnrollment.DegreeEnrollmentResponseDTO;
 import com.sistema.notas.dto.core.degreeEnrollment.DegreeEnrollmentSimpleResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.core.DegreeEnrollment;
-import com.sistema.notas.entity.core.GradeDetail;
+import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.core.Student;
 import com.sistema.notas.entity.enums.EnrollmentStatus;
 import com.sistema.notas.exceptions.BadRequestException;
@@ -14,11 +14,11 @@ import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.DegreeEnrollmentMapper;
 import com.sistema.notas.respository.core.DegreeEnrollmentRepository;
-import com.sistema.notas.respository.core.GradeDetailRepository;
+import com.sistema.notas.respository.core.AcademicCycleRepository;
 import com.sistema.notas.respository.core.StudentRepository;
 import com.sistema.notas.service.core.DegreeEnrollmentService;
-import com.sistema.notas.specifications.CatalogoSpecification;
-import com.sistema.notas.specifications.DegreeEnrollmentSpecification;
+import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
+import com.sistema.notas.specifications.core.degree.DegreeEnrollmentSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
@@ -41,7 +41,7 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
 
     // relaciones
     private final StudentRepository studentRepository;
-    private final GradeDetailRepository gradeDetailRepository;
+    private final AcademicCycleRepository academicCycleRepository;
 
     @Override
     public DegreeEnrollmentResponseDTO save(DegreeEnrollmentRequestDTO degreeEnrollmentDTO) {
@@ -51,26 +51,26 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
                         () -> new ResourceNotFoundException(
                                 "No existe ningun Alumno con el ID: " + degreeEnrollmentDTO.studentId()));
 
-        GradeDetail gradeDetail = gradeDetailRepository.findById(degreeEnrollmentDTO.gradeDetailId())
+        AcademicCycle academicCycle = academicCycleRepository.findById(degreeEnrollmentDTO.academicCycleId())
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
-                                "No existe ningun grado con el ID: " + degreeEnrollmentDTO.gradeDetailId()));
+                                "No existe ningun grado con el ID: " + degreeEnrollmentDTO.academicCycleId()));
 
-        Integer targetYear = gradeDetail.getYear();
+        Integer targetYear = academicCycle.getYear();
 
-        if (degreeEnrollmentRepository.hasEnrollmentInYear(student.getId(), targetYear)) {
+        if (degreeEnrollmentRepository.hasOverlappingEnrollment(student.getId(), academicCycle.getStartDate(), academicCycle.getEndDate())) {
             throw new BadRequestException(
-                    "El estudiante ya está matriculado en un grado para el año académico " + targetYear);
+                    "El estudiante ya está matriculado en un grado para el periodo " + targetYear);
         }
 
-        if (degreeEnrollmentRepository.isEnrollmentDuplicated(degreeEnrollmentDTO.gradeDetailId(),
+        if (degreeEnrollmentRepository.isEnrollmentDuplicated(degreeEnrollmentDTO.academicCycleId(),
                 degreeEnrollmentDTO.studentId())) {
             throw new BadRequestException("Ya existe una matricula para este grado y para este estudiante");
         }
 
         DegreeEnrollment entity = degreeEnrollmentMapper.toEntity(degreeEnrollmentDTO);
         entity.setStudent(student);
-        entity.setGradeDetail(gradeDetail);
+        entity.setAcademicCycle(academicCycle);
 
         DegreeEnrollment degreeEnrollment = degreeEnrollmentRepository.save(entity);
         return degreeEnrollmentMapper.toResponseDTO(degreeEnrollment);
@@ -108,7 +108,7 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
                 .map(enr -> new DegreeEnrollmentSimpleResponseDTO(
                         enr.getId(),
                         enr.getStudent().getfullName(),
-                        enr.getGradeDetail().getFullName(),
+                        enr.getAcademicCycle().getFullName(),
                         enr.getStatus()))
                 .toList();
     }
@@ -129,9 +129,10 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
 
     @Transactional(readOnly = true)
     @Override
-    public PaginateResponse<DegreeEnrollmentResponseDTO> getEnrollmentsByGradeDetail(int page, int size,Integer gradeDetailId) {
+    public PaginateResponse<DegreeEnrollmentResponseDTO> getEnrollmentsByAcademicCycle(int page, int size,
+            Integer academicCycleId) {
         Pageable pagable = PageRequest.of(page, size);
-        Page<DegreeEnrollment> enrollments = degreeEnrollmentRepository.findByGradeDetailId(gradeDetailId,pagable);
+        Page<DegreeEnrollment> enrollments = degreeEnrollmentRepository.findByAcademicCycleId(academicCycleId, pagable);
 
         return pageMapper.toPaginateResponse(
                 enrollments,
@@ -140,46 +141,47 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
 
     @Override
     public List<DegreeEnrollmentResponseDTO> enrollInBatch(BatchEnrollmentRequestDTO requestDTO) {
-        GradeDetail gradeDetail = gradeDetailRepository.findById(requestDTO.gradeDetailId())
-            .orElseThrow(()-> new ResourceNotFoundException("El grado academico no existe"));
+        AcademicCycle academicCycle = academicCycleRepository.findById(requestDTO.academicCycleId())
+                .orElseThrow(() -> new ResourceNotFoundException("El grado academico no existe"));
 
-        Integer currentEnrolled = degreeEnrollmentRepository.countByGradeDetailIdAndStatus(gradeDetail.getId(), EnrollmentStatus.ACTIVE);
-        Integer ability = gradeDetail.getAbility() != null ? gradeDetail.getAbility() : 0;
+        Integer currentEnrolled = degreeEnrollmentRepository.countByAcademicCycleIdAndStatus(academicCycle.getId(),
+                EnrollmentStatus.ACTIVE);
+        Integer ability = academicCycle.getAbility() != null ? academicCycle.getAbility() : 0;
         Integer availableSlots = Math.max(0, ability - currentEnrolled);
 
         if (requestDTO.studentIds().size() > availableSlots) {
-            throw new BadRequestException("No hay cupos suficientes. Intentas matricular " 
+            throw new BadRequestException("No hay cupos suficientes. Intentas matricular "
                     + requestDTO.studentIds().size() + " alumnos, pero solo quedan " + availableSlots + " cupos.");
         }
 
         List<Student> studentsToEnroll = studentRepository.findAllById(requestDTO.studentIds());
 
-        //validando que todo realmente exista
+        // validando que todo realmente exista
         if (studentsToEnroll.size() != requestDTO.studentIds().size()) {
             throw new BadRequestException("Algunos ids proporcionados no existen");
         }
 
         List<Integer> duplicatedInGrade = degreeEnrollmentRepository.findDuplicatedStudentIdsInGrade(
-                gradeDetail.getId(), requestDTO.studentIds()
-        );
-        
+                academicCycle.getId(), requestDTO.studentIds());
+
         if (!duplicatedInGrade.isEmpty()) {
-            throw new BadRequestException("Los siguientes estudiantes ya están matriculados en esta sección: IDs " + duplicatedInGrade);
+            throw new BadRequestException(
+                    "Los siguientes estudiantes ya están matriculados en esta sección: IDs " + duplicatedInGrade);
         }
 
-        // 3B. Validar si ya están matriculados en el mismo AÑO (pero quizás en otra sección)
-        List<Integer> enrolledInYear = degreeEnrollmentRepository.findStudentIdsAlreadyEnrolledInYear(
-                gradeDetail.getYear(), requestDTO.studentIds()
-        );
-        
+        // 3B. Validar si ya están matriculados en el mismo AÑO (pero quizás en otra
+        // sección)
+        List<Integer> enrolledInYear = degreeEnrollmentRepository.findStudentIdsAlreadyEnrolledInPeriod(
+                academicCycle.getStartDate(), academicCycle.getEndDate(), requestDTO.studentIds());
+
         if (!enrolledInYear.isEmpty()) {
-            throw new BadRequestException("Los siguientes estudiantes ya tienen una matrícula activa para el año " 
-                    + gradeDetail.getYear() + ": IDs " + enrolledInYear);
+            throw new BadRequestException("Los siguientes estudiantes ya tienen una matrícula activa para el año "
+                    + academicCycle.getYear() + ": IDs " + enrolledInYear);
         }
 
         List<DegreeEnrollment> newEnrollments = studentsToEnroll.stream().map(student -> {
             DegreeEnrollment enrollment = new DegreeEnrollment();
-            enrollment.setGradeDetail(gradeDetail);
+            enrollment.setAcademicCycle(academicCycle);
             enrollment.setStudent(student);
             enrollment.setStatus(EnrollmentStatus.ACTIVE);
             return enrollment;

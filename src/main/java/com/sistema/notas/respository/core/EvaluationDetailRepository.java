@@ -10,8 +10,10 @@ import org.springframework.data.repository.query.Param;
 import com.sistema.notas.entity.core.EvaluationDetail;
 
 public interface EvaluationDetailRepository extends JpaRepository<EvaluationDetail, Integer>, JpaSpecificationExecutor<EvaluationDetail> {
-    
+
     boolean existsByStudentIdAndEvaluationId(Integer studentId, Integer evaluationId);
+
+    boolean existsByEvaluationId(Integer evaluationId);
 
     // 1. Devuelve los IDs de los alumnos que YA están en este cursi exacto
     @Query("SELECT ed.student.id FROM EvaluationDetail ed " + "WHERE ed.evaluation.id = :evaluationId " + "AND ed.student.id IN :studentIds")
@@ -23,7 +25,9 @@ public interface EvaluationDetailRepository extends JpaRepository<EvaluationDeta
     // Spring sabe que buscará por "evaluation.id"
     List<EvaluationDetail> findByEvaluationId(Integer evaluationId);
 
-    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.evaluation e WHERE ed.student.id = :studentId AND e.course.id = :courseId")
+    // Trae tambien el periodo para poder ponderar por su peso sin N+1
+    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.evaluation e JOIN FETCH e.period p " +
+           "WHERE ed.student.id = :studentId AND p.course.id = :courseId")
     List<EvaluationDetail> findByStudentIdAndCourseId(
             @Param("studentId") Integer studentId,
             @Param("courseId") Integer courseId
@@ -34,18 +38,20 @@ public interface EvaluationDetailRepository extends JpaRepository<EvaluationDeta
     List<EvaluationDetail> findByEvaluationIdWithStudent(@Param("evaluationId") Integer evaluationId);
 
     //TODAS LAS NOTAS DE UN ESTUDIANTE ESPECIFICO EN UN CURSO ESPECIFICO
-    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.evaluation e WHERE ed.student.id = :studentId AND e.course.id = :courseId")
+    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.evaluation e JOIN FETCH e.period p " +
+           "WHERE ed.student.id = :studentId AND p.course.id = :courseId")
     List<EvaluationDetail> findByStudentAndCourse(
-            @Param("studentId") Integer studentId, 
+            @Param("studentId") Integer studentId,
             @Param("courseId") Integer courseId
     );
 
     //CALCULAR POMEDIO DE UN ESTUDIANTE PARA UN CURSO ESPECIFICO
-    @Query("SELECT COALESCE(SUM(ed.grade * (e.percentage / 100.0)), 0.0) " +
-           "FROM EvaluationDetail ed JOIN ed.evaluation e " +
-           "WHERE ed.student.id = :studentId AND e.course.id = :courseId")
+    // nota * (% de la evaluacion dentro del periodo) * (peso del periodo dentro del curso)
+    @Query("SELECT COALESCE(SUM(ed.grade * (e.percentage / 100.0) * (p.weight / 100.0)), 0.0) " +
+           "FROM EvaluationDetail ed JOIN ed.evaluation e JOIN e.period p " +
+           "WHERE ed.student.id = :studentId AND p.course.id = :courseId")
     Double calculateCurrentAverageByStudentAndCourse(
-            @Param("studentId") Integer studentId, 
+            @Param("studentId") Integer studentId,
             @Param("courseId") Integer courseId
     );
 

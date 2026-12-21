@@ -5,6 +5,6 @@ import jakarta.validation.constraints.NotNull;
 import java.util.List;
 
 public record BatchEnrollmentRequestDTO(
-    @NotNull Integer gradeDetailId,
+    @NotNull Integer academicCycleId,
     @NotEmpty List<Integer> studentIds
 ) {}
