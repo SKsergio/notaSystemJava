@@ -72,7 +72,7 @@ public interface CourseRegistrationRepository
                 @Param("academicCycleId") Integer academicCycleId
         );
 
-        List<CourseRegistration> findByCourseId(Integer courseId);
+        List<CourseRegistration> findByCourseIdOrderByCreatedAtAscIdAsc(Integer courseId);
 
         Integer countByCourseIdAndStatus(Integer courseId, EnrollmentStatus status);
 

@@ -13,5 +13,5 @@ public interface DegreeRespository extends JpaRepository<Degree,Integer>, JpaSpe
     boolean existsByCodeAndIdNot(String code, Integer id);
     Optional<Degree> findByCode(String code);
     boolean existsByEducationLevelId(Integer educationLevelId);
-    List<Degree> findByEducationLevelId(Integer educationLevelId);
+    List<Degree> findByEducationLevelIdOrderByCreatedAtAscIdAsc(Integer educationLevelId);
 }

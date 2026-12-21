@@ -27,10 +27,10 @@ public interface StudentMapper {
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
     StudentSimpleResponseDTO toSimpleResponseDTO(Student student);
 
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Student toEntity(StudentRequestDTO responseDTO);
 
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Student updateEntityFromDTO(StudentEditRequestDTO responseDTO, @MappingTarget Student student);
 
     //response edit

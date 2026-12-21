@@ -34,12 +34,14 @@ public interface EvaluationDetailRepository extends JpaRepository<EvaluationDeta
     );
 
     //TODAS LAS NOTAS DE UNA EVALUACION ESPECIFICA
-    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.student WHERE ed.evaluation.id =:evaluationId")
+    @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.student WHERE ed.evaluation.id =:evaluationId " +
+           "ORDER BY ed.createdAt ASC, ed.id ASC")
     List<EvaluationDetail> findByEvaluationIdWithStudent(@Param("evaluationId") Integer evaluationId);
 
     //TODAS LAS NOTAS DE UN ESTUDIANTE ESPECIFICO EN UN CURSO ESPECIFICO
     @Query("SELECT ed FROM EvaluationDetail ed JOIN FETCH ed.evaluation e JOIN FETCH e.period p " +
-           "WHERE ed.student.id = :studentId AND p.course.id = :courseId")
+           "WHERE ed.student.id = :studentId AND p.course.id = :courseId " +
+           "ORDER BY ed.createdAt ASC, ed.id ASC")
     List<EvaluationDetail> findByStudentAndCourse(
             @Param("studentId") Integer studentId,
             @Param("courseId") Integer courseId

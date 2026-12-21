@@ -37,4 +37,9 @@ public class User extends GlobalAuditableEntity {
 
     @Column(name = "super_admin", nullable = false)
     private boolean superAdmin = false;
+
+    // Ultima membresia (UserTenantAccess) con la que entro el usuario: colegio + rol.
+    // El login la reutiliza si sigue activa; si no, toma la membresia mas antigua.
+    @Column(name = "last_access_id")
+    private Integer lastAccessId;
 }

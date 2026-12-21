@@ -21,11 +21,16 @@ institución. Ambos conceptos están desacoplados intencionalmente.
 
 ## 2. Modelo de datos
 
+> **Actualización 16 de diciembre de 2026:** los perfiles dejaron de heredar de la persona. Ahora hay **una
+> persona por colegio con varios perfiles** (composición). Ver la sección 10. Migración para bases con datos:
+> `documentation/migrations/2026-12-16_perfiles_de_persona.sql`.
+
 ```
-InstitutionalPerson (tabla "people", @TenantId -> tenant-scoped)
-    ├── Teacher   (tabla "teachers")
-    ├── Manager   (tabla "managers")
-    └── Student   (tabla "students")
+InstitutionalPerson (tabla "people", @TenantId -> tenant-scoped)   ← una fila por persona y por colegio
+    ▲ person_id
+    ├── Teacher   (tabla "teachers", id propio, a lo sumo 1 activo por persona)
+    ├── Manager   (tabla "managers", id propio, a lo sumo 1 activo por persona)
+    └── Student   (tabla "students", id propio, a lo sumo 1 activo por persona)
 
 User (GlobalAuditableEntity, NO tenant-scoped, email unico a nivel de BD)
     └── UserTenantAccess (GlobalAuditableEntity, NO tenant-scoped)
@@ -181,3 +186,48 @@ cambia su email de login. Cambiar el email de acceso (login) queda para un flujo
 | `config/security/JwtAuthenticationFilter.java`, `CustomUserDetails.java` | Otorgan `ROLE_<rol>` como autoridad de Spring Security |
 | `config/seeders/PermissionAndRoleSeeder.java` | Rol `MANAGER` + permiso `manager:read` |
 | `respository/security/UserTenantAccessRepository.java` | `findByInstitutionalPersonIdAndTenantIdAndRoleName` |
+
+---
+
+## 10. Una persona por colegio con varios perfiles (16 de diciembre de 2026)
+
+### Modelo
+* `InstitutionalPerson` (`people`) guarda los datos personales y pertenece a **un solo colegio**. Nunca se comparte
+  entre tenants: la misma persona en otro colegio es otra fila. Lo único común entre colegios es el `User` de login.
+* `Teacher`, `Manager` y `Student` extienden `entity/PersonProfile`: cada perfil tiene su propio `id` y apunta a la
+  persona por `person_id`. Cada tabla de perfil tiene `UNIQUE (person_id, active_key)`: a lo sumo un perfil activo de
+  cada tipo por persona.
+* Los perfiles exponen getters de solo lectura (`getEmail()`, `getfullName()`, `getRoutePhoto()`, ...) que delegan
+  en la persona. Los datos personales solo se escriben con `PersonService`.
+* El correo y el DUI son únicos por colegio en `people` (validación en `PersonServiceImpl`; el DUI también por la
+  restricción `uk_people_tenant_dui_active`).
+
+### Crear un segundo perfil para la misma persona
+Ejemplo: Sergio ya es docente y ahora también será encargado en el mismo colegio.
+1. El frontend busca a la persona: `GET /api/core/people/search?dui=...&email=...` (roles `ADMIN` o `TEACHER`).
+   La respuesta trae, por persona, `teacherId`, `managerId` y `studentId` (`null` si no tiene ese perfil).
+2. Si aparece, se envía su `id` como `personId` en `POST /api/core/managers` (también en docentes y estudiantes).
+   El backend agrega el perfil a esa persona y actualiza sus datos con los recibidos. Con `personId` la foto es
+   opcional; sin `personId` se crea una persona nueva y la foto es obligatoria.
+3. Si se envía sin `personId` un correo o DUI que ya pertenece a una persona del colegio, el backend responde
+   `400` pidiendo buscarla. **Nunca une personas por su cuenta.**
+4. `UserProvisioningService` reutiliza el `User` de ese correo y le agrega la membresía del nuevo rol en el colegio.
+   El usuario elige el perfil activo al entrar (último usado, `User.lastAccessId`) o con `POST /api/auth/switch-tenant`
+   (`accessId`).
+
+### Editar y eliminar
+* Editar los datos personales desde cualquier perfil (`PATCH`/`PUT` de docente, encargado o estudiante) cambia la
+  persona, así que el cambio se ve en todos sus perfiles. Los datos propios del perfil (especialidad, carnet) siguen
+  siendo de cada perfil.
+* Un campo que un perfil no envía no borra el dato de la persona (por ejemplo, el formulario de estudiante no trae
+  DUI y no borra el DUI que registró el perfil de docente).
+* Eliminar un perfil solo desactiva ese perfil y su membresía. La persona y sus otros perfiles siguen activos.
+
+### Archivos
+| Archivo | Rol |
+|---|---|
+| `entity/PersonProfile.java` | Base de los perfiles: `person_id`, `active_key`, getters delegados |
+| `service/core/PersonService.java`, `impl/PersonServiceImpl.java` | Alta, edición, validación y búsqueda de personas |
+| `controller/core/PersonController.java` | `GET /api/core/people/search` |
+| `dto/core/people/PersonDataDTO.java` | Interfaz que implementan los DTOs de alta y edición de perfiles |
+| `documentation/migrations/2026-12-16_perfiles_de_persona.sql` | Migración de bases con datos (ejecutar antes de arrancar) |

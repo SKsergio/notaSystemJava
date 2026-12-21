@@ -90,6 +90,7 @@ public class TenantController {
                 .assignExistingUserToTenant(dto.userId(), tenantId, dto.roleName());
 
         return ResponseEntity.status(HttpStatus.CREATED).body(new UserTenantAssignmentResponseDTO(
+                access.getId(),
                 access.getUser().getId(),
                 access.getUser().getEmail(),
                 access.getTenant().getId(),

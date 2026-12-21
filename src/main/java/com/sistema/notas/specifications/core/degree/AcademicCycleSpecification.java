@@ -19,8 +19,8 @@ public class AcademicCycleSpecification {
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("section").get("name")), searchPattern),
 
                     // Asegúrate de que en Teacher.java los campos sean firstName y firstLastName
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("tutor").get("firstName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("tutor").get("firstLastName")), searchPattern)
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("tutor").get("person").get("firstName")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("tutor").get("person").get("firstLastName")), searchPattern)
             );
         };
     }

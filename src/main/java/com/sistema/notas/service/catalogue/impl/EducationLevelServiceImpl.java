@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelEditResponseDTO;
 import com.sistema.notas.dto.catalogues.EducationLevel.EducationLevelRequestDTO;
@@ -20,9 +22,7 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.EducationLevelSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -96,7 +96,7 @@ public class EducationLevelServiceImpl implements EducationLevelService {
     @Transactional(readOnly = true)
     public PaginateResponse<EducationLevelResponseDTO> getPaginated(int page, int size, String search, Integer periodSchemeId,
                                                                    LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<EducationLevel> filtros = Specification
                 .where(CatalogoSpecification.<EducationLevel>searchContains(search))
@@ -113,7 +113,7 @@ public class EducationLevelServiceImpl implements EducationLevelService {
 
     @Override
     public List<CatalogueSimpleResponseDTO> getSelect() {
-        return educationLevelRepository.findAll().stream()
+        return educationLevelRepository.findAll(DefaultSort.CREATION_ASC).stream()
                 .map(level -> new CatalogueSimpleResponseDTO(level.getId(), level.getName()))
                 .toList();
     }

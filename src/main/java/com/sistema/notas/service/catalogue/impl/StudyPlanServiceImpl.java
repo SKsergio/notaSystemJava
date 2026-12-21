@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanEditResponseDTO;
 import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanRequestDTO;
 import com.sistema.notas.dto.catalogues.StudyPlan.StudyPlanResponseDTO;
@@ -23,9 +25,7 @@ import com.sistema.notas.specifications.catalogue.StudyPlanSpecification;
 import com.sistema.notas.utils.DateRangeValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -113,7 +113,7 @@ public class StudyPlanServiceImpl implements StudyPlanService {
     @Transactional(readOnly = true)
     public PaginateResponse<StudyPlanResponseDTO> getPaginated(int page, int size, String search, Integer educationLevelId,
                                                               Boolean onlyCurrent, LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<StudyPlan> filtros = Specification
                 .where(StudyPlanSpecification.search(search))

@@ -1,5 +1,7 @@
 package com.sistema.notas.dto.core.managers;
 
+import com.sistema.notas.dto.core.people.PersonDataDTO;
+
 import com.sistema.notas.entity.enums.GenderEnum;
 import jakarta.validation.constraints.*;
 import org.springframework.web.multipart.MultipartFile;
@@ -48,5 +50,5 @@ public record ManagerRequestUpdateDTO(
         @NotBlank(message = "El dui no puede venir vacio")
         @Size(max = 10, message = "El dui no cumple con el formato requerido")
         String dui
-) {
+) implements PersonDataDTO {
 }

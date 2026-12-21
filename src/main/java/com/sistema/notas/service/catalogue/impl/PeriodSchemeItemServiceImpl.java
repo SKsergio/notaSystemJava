@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemEditResponseDTO;
 import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemRequestDTO;
 import com.sistema.notas.dto.catalogues.periodSchema.PeriodSchemeItemResponseDTO;
@@ -18,9 +20,7 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.PeriodSchemeItemSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -110,7 +110,7 @@ public class PeriodSchemeItemServiceImpl implements PeriodSchemeItemService {
     @Transactional(readOnly = true)
     public PaginateResponse<PeriodSchemeItemResponseDTO> getPaginated(int page, int size, String search, Integer periodSchemeId,
                                                                      LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<PeriodSchemeItem> filtros = Specification
                 .where(PeriodSchemeItemSpecification.search(search))

@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -8,7 +10,6 @@ import com.sistema.notas.entity.enums.EnrollmentStatus;
 import com.sistema.notas.entity.enums.StatusEnum;
 import com.sistema.notas.respository.core.EvaluationsRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -239,7 +240,7 @@ public class CourseServiceImpl implements CourseService {
     @Override
     public PaginateResponse<CourseResponseDTO> obtenerCoursePaginados(int page, int size, String search,
                                                                       LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<Course> filtros = Specification
                 .where(CourseSpecification.search(search))
@@ -254,7 +255,7 @@ public class CourseServiceImpl implements CourseService {
 
     @Override
     public List<CourseSimpleResponseDTO> listarToSelects() {
-        List<Course> courses = coursesRespository.findAll();
+        List<Course> courses = coursesRespository.findAll(DefaultSort.CREATION_ASC);
 
         return courses.stream()
                 .map(co -> new CourseSimpleResponseDTO(

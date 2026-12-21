@@ -27,8 +27,8 @@ public class ManagerStudentSpecification {
             Join<Object, Object> student = root.join("student");
 
             return cb.or(
-                cb.like(cb.upper(student.get("firstName")), value),
-                cb.like(cb.upper(student.get("firstLastName")), value),
+                cb.like(cb.upper(student.get("person").get("firstName")), value),
+                cb.like(cb.upper(student.get("person").get("firstLastName")), value),
                 cb.like(cb.upper(student.get("carnet")), value)
             );
         };

@@ -38,7 +38,7 @@ public class AuthService {
     private final UserTenantAccessRepository userTenantAccessRepository;
     private final JwtService jwtService;
 
-    @Transactional(readOnly = true)
+    @Transactional
     public LoginResponseDTO login(LoginRequestDTO dto) {
 
         // 1. Validación de Identidad (Autenticación Global)
@@ -52,7 +52,7 @@ public class AuthService {
         User user = userRepository.findByEmail(dto.email())
                 .orElseThrow(() -> new UnauthorizedException("Credenciales invalidas"));
 
-        List<UserTenantAccess> accesses = userTenantAccessRepository.findByUserId(user.getId());
+        List<UserTenantAccess> accesses = userTenantAccessRepository.findActiveByUserId(user.getId());
 
         if (accesses.isEmpty()) {
             if (!user.isSuperAdmin()) {
@@ -66,42 +66,18 @@ public class AuthService {
                     "Bearer",
                     jwtService.getExpirationMs(),
                     toResponse(user),
-                    user.isFirstLogin());
+                    user.isFirstLogin(),
+                    null,
+                    List.of());
         }
 
-        UserTenantAccess selectedAccess;
+        // Entra con el ultimo perfil que uso si sigue activo; si no, con el mas antiguo.
+        UserTenantAccess selectedAccess = accesses.stream()
+                .filter(access -> access.getId().equals(user.getLastAccessId()))
+                .findFirst()
+                .orElse(accesses.get(0));
 
-        // 3. Lógica de Enrutamiento SaaS
-        if (accesses.size() == 1) {
-            // Caso A: El usuario solo pertenece a 1 colegio (Como tu Administrador Seed
-            selectedAccess = accesses.get(0);
-        } else {
-            // Caso B: El usuario pertenece a Varios Colegios.
-            // TODO: Aquí en el futuro deberíamos devolver un DTO pidiendo al Frontend que
-            // muestre
-            // una pantalla de "Seleccionar Colegio". Por ahora, para no romper tu frontend
-            // de Vue,
-            // tomaremos el primer colegio por defecto.
-            selectedAccess = accesses.get(0);
-        }
-
-        // 4. Calcular Permisos Efectivos (Rol Base + Extras - Revocados)
-        Set<String> effectivePermissions = calculateEffectivePermissions(selectedAccess);
-
-        // 5. ¡LA MAGIA! Generar el JWT sellado con el Tenant y los Permisos Exactos
-        String token = jwtService.generateToken(
-                user,
-                selectedAccess.getTenant().getId(),
-                selectedAccess.getRole().getName(),
-                effectivePermissions,
-                user.isSuperAdmin());
-
-        return new LoginResponseDTO(
-                token,
-                "Bearer",
-                jwtService.getExpirationMs(),
-                toResponse(user),
-                user.isFirstLogin());
+        return issueTokenForAccess(user, selectedAccess, accesses);
     }
 
     @Transactional(readOnly = true)
@@ -109,33 +85,60 @@ public class AuthService {
         return userTenantAccessRepository.findTenantsByUserId(userId);
     }
 
-    @Transactional(readOnly = true)
-    public LoginResponseDTO switchTenant(Integer userId, Integer targetTenantId) {
+    /**
+     * Cambia el perfil activo (colegio + rol) del usuario autenticado y emite un nuevo JWT.
+     * El perfil queda guardado como el ultimo usado, para el siguiente login.
+     */
+    @Transactional
+    public LoginResponseDTO switchTenant(Integer userId, Integer accessId) {
 
-        // 1. Validar que el usuario pertenece al tenant destino
+        // Solo puede cambiar a una membresia propia, activa y de un colegio activo
         UserTenantAccess access = userTenantAccessRepository
-                .findByUserIdAndTenantId(userId, targetTenantId)
+                .findActiveByIdAndUserId(accessId, userId)
                 .orElseThrow(() -> new AccessDeniedException(
-                    "Acceso denegado: No perteneces al colegio especificado."
+                    "Acceso denegado: No tienes acceso al perfil especificado."
                 ));
 
-        Set<String> effectivePermissions = calculateEffectivePermissions(access);
+        List<UserTenantAccess> accesses = userTenantAccessRepository.findActiveByUserId(userId);
+        return issueTokenForAccess(access.getUser(), access, accesses);
+    }
 
-        User user = access.getUser();
-        String newToken = jwtService.generateToken(
+    /**
+     * Emite el JWT para un perfil concreto y lo recuerda como el ultimo usado por el usuario.
+     */
+    private LoginResponseDTO issueTokenForAccess(User user, UserTenantAccess selectedAccess,
+                                                 List<UserTenantAccess> accesses) {
+        // Permisos efectivos: rol base + extras - revocados
+        Set<String> effectivePermissions = calculateEffectivePermissions(selectedAccess);
+
+        String token = jwtService.generateToken(
                 user,
-                access.getTenant().getId(),
-                access.getRole().getName(),
+                selectedAccess.getTenant().getId(),
+                selectedAccess.getRole().getName(),
                 effectivePermissions,
-                user.isSuperAdmin()
-        );
+                user.isSuperAdmin());
+
+        // User es una entidad gestionada dentro de la transaccion: el cambio se guarda al hacer commit
+        if (!selectedAccess.getId().equals(user.getLastAccessId())) {
+            user.setLastAccessId(selectedAccess.getId());
+        }
 
         return new LoginResponseDTO(
-                newToken,
+                token,
                 "Bearer",
                 jwtService.getExpirationMs(),
                 toResponse(user),
-                user.isFirstLogin());
+                user.isFirstLogin(),
+                toSummary(selectedAccess),
+                accesses.stream().map(this::toSummary).toList());
+    }
+
+    private UserTenantSummaryDTO toSummary(UserTenantAccess access) {
+        return new UserTenantSummaryDTO(
+                access.getId(),
+                access.getTenant().getId(),
+                access.getTenant().getName(),
+                access.getRole().getName());
     }
     
     /**

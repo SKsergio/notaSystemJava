@@ -1,5 +1,7 @@
 package com.sistema.notas.dto.core.teacher;
 
+import com.sistema.notas.dto.core.people.PersonDataDTO;
+
 import com.sistema.notas.entity.enums.GenderEnum;
 
 import jakarta.validation.constraints.Email;
@@ -12,6 +14,9 @@ import java.time.LocalDate;
 import org.springframework.web.multipart.MultipartFile;
 
 public record TeacherRequestDTO(
+    // Opcional: persona ya registrada en el colegio a la que se agrega este perfil. Sin el, se crea una persona nueva.
+    Integer personId,
+
     
     @NotBlank(message = "El primer nombre es obligatorio")
     @Size(max = 25, message = "El primer nombre no puede tener más de 25 caracteres")
@@ -45,7 +50,6 @@ public record TeacherRequestDTO(
     @NotNull(message = "El género es obligatorio")
     GenderEnum gender,
 
-    @NotNull(message = "La foto es obligatoria")
     MultipartFile photo,
 
     // Usamos @NotNull y @Past para fechas
@@ -60,5 +64,5 @@ public record TeacherRequestDTO(
     @NotBlank(message = "El dui no puede venir vacio")
     @Size(max = 10, message = "El dui no cumple con el formato requerido")
     String dui
-) {
+) implements PersonDataDTO {
 }

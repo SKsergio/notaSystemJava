@@ -83,7 +83,7 @@ public class AuthController {
         return ResponseEntity.ok(tenants);
     }
 
-    /** Cambia el tenant activo del usuario autenticado y emite un nuevo JWT */
+    /** Cambia el perfil activo (colegio + rol) del usuario autenticado y emite un nuevo JWT */
     @PostMapping("/switch-tenant")
     public ResponseEntity<LoginResponseDTO> switchTenant(
             Authentication authentication,
@@ -94,7 +94,7 @@ public class AuthController {
         }
 
         return ResponseEntity.ok(
-                authService.switchTenant(userDetails.getId(), request.targetTenantId()));
+                authService.switchTenant(userDetails.getId(), request.accessId()));
     }
 
     /** Solo ADMIN puede registrar usuarios */

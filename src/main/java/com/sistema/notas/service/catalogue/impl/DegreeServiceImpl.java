@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.catalogues.Degree.DegreeEditResponseDTO;
 import com.sistema.notas.dto.catalogues.Degree.DegreeRequestDTO;
@@ -20,9 +22,7 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.catalogue.DegreeSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -63,7 +63,7 @@ public class DegreeServiceImpl implements DegreeService {
     @Transactional(readOnly = true)
     public PaginateResponse<DegreeResponseDTO> obtenerGradosPaginados(int page, int size, String search, Integer educationLevelId,
                                                                      LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<Degree> filtros = Specification
                 .where(CatalogoSpecification.<Degree>searchContains(search))
@@ -118,8 +118,8 @@ public class DegreeServiceImpl implements DegreeService {
     @Override
     public List<CatalogueSimpleResponseDTO> obtenerGradosParaSelect(Integer educationLevelId) {
         List<Degree> degrees = educationLevelId != null
-                ? degreeRespository.findByEducationLevelId(educationLevelId)
-                : degreeRespository.findAll();
+                ? degreeRespository.findByEducationLevelIdOrderByCreatedAtAscIdAsc(educationLevelId)
+                : degreeRespository.findAll(DefaultSort.CREATION_ASC);
 
         return degrees.stream()
                 .map(dg -> new CatalogueSimpleResponseDTO(dg.getId(), dg.getName()))

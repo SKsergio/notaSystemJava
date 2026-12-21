@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -9,7 +11,6 @@ import com.sistema.notas.entity.enums.StatusEnum;
 import com.sistema.notas.respository.catalogues.PeriodRespository;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -145,7 +146,7 @@ public class EvaluationServiceImpl implements EvaluationService {
     @Override
     public PaginateResponse<EvaluationsResponseDTO> obtenerEvaluations(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<Evaluation> filtros = Specification
                 .where(EvaluationSpecification.search(search))
@@ -160,7 +161,7 @@ public class EvaluationServiceImpl implements EvaluationService {
 
     @Override
     public List<EvaluationSimpleResponse> listarToSelects() {
-        List<Evaluation> evaluations = evaluationsRepository.findAll();
+        List<Evaluation> evaluations = evaluationsRepository.findAll(DefaultSort.CREATION_ASC);
 
         return evaluations.stream()
                 .map(ev -> new EvaluationSimpleResponse(

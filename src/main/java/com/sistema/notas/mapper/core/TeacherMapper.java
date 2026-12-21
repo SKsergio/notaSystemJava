@@ -28,11 +28,11 @@ public interface TeacherMapper {
     TeacherResponseDTO toResponseDTO(Teacher teacher);
 
     //a entidad
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Teacher toEntity(TeacherRequestDTO requestDTO);
 
     //actualizar entidad existente
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Teacher updateEntityFromDTO(TeacherRequestUpdateDTO requestDTO, @MappingTarget Teacher teacher);
 
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")

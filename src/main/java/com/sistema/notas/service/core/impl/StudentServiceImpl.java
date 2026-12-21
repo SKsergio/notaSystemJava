@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.*;
 import java.util.stream.Collectors;
@@ -8,9 +10,8 @@ import com.sistema.notas.entity.core.DegreeEnrollment;
 import com.sistema.notas.entity.core.AcademicCycle;
 import com.sistema.notas.entity.enums.EnrollmentStatus;
 import com.sistema.notas.respository.core.DegreeEnrollmentRepository;
-import com.sistema.notas.respository.core.PersonRepository;
+import com.sistema.notas.entity.InstitutionalPerson;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -28,7 +29,7 @@ import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.StudentMapper;
 import com.sistema.notas.respository.core.StudentRepository;
 import com.sistema.notas.service.core.StudentService;
-import com.sistema.notas.service.fileStorage.FileStorageService;
+import com.sistema.notas.service.core.PersonService;
 import com.sistema.notas.service.security.UserProvisioningService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.people.StudentSpecification;
@@ -44,15 +45,14 @@ public class StudentServiceImpl implements StudentService {
     private final StudentRepository studentRepository;
     private final StudentMapper studentMapper;
     private final PageMapper pageMapper;
-    private final PersonRepository personRepository;
-    private final FileStorageService fileStorageService;
+    private final PersonService personService;
     private final DegreeEnrollmentRepository degreeEnrollmentRepository;
 
     @Override
+    @Transactional
     public StudentResponseDTO save(StudentRequestDTO studentRequestDTO) {
-        if (personRepository.existsByEmail(studentRequestDTO.email())) {
-            throw new BadRequestException(
-                    "Ya hay una persona registrada con el correo: " + studentRequestDTO.email());
+        if (studentRequestDTO.personId() != null && studentRepository.existsByPersonId(studentRequestDTO.personId())) {
+            throw new BadRequestException("Esta persona ya tiene un perfil de estudiante en la institución.");
         }
 
         if (studentRepository.existsByCarnet(studentRequestDTO.carnet())) {
@@ -60,17 +60,16 @@ public class StudentServiceImpl implements StudentService {
                     "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
         }
 
-        Student entity = studentMapper.toEntity(studentRequestDTO);
+        // Persona existente (personId) o nueva; valida correo y foto
+        InstitutionalPerson person = personService.resolveForNewProfile(studentRequestDTO.personId(), studentRequestDTO);
 
-        if (studentRequestDTO.photo() != null && !studentRequestDTO.photo().isEmpty()) {
-            String fileName = fileStorageService.storeFile(studentRequestDTO.photo());
-            entity.setRoutePhoto(fileName);
-        }
+        Student entity = studentMapper.toEntity(studentRequestDTO);
+        entity.setPerson(person);
 
         Student saved = studentRepository.save(entity);
 
-        //crear usuario global para el estudiante
-        userProvisioningService.provisionUserForCurrentTenant(saved.getEmail(), "STUDENT", saved.getId());
+        //crear usuario global (o reutilizarlo) y agregarle el perfil de estudiante
+        userProvisioningService.provisionUserForCurrentTenant(person.getEmail(), "STUDENT", saved.getId());
         
         return studentMapper.toResponseDTO(saved);
     }
@@ -81,30 +80,15 @@ public class StudentServiceImpl implements StudentService {
         Student studentFind = studentRepository.findById(id).orElseThrow(
                 () -> new BadRequestException("No se encontró el estudiante con id: " + id));
 
-        if (personRepository.existsByEmailAndIdNot(studentRequestDTO.email(), id)) {
-            throw new BadRequestException(
-                    "Ya hay un estudiante Registrado con el correo: " + studentRequestDTO.email());
-        }
-
         if (studentRepository.existsByCarnetAndIdNot(studentRequestDTO.carnet(), id)) {
             throw new BadRequestException(
                     "Ya hay un estudiante registrado con el carnet: " + studentRequestDTO.carnet());
         }
 
+        // Los datos personales son de la persona: el cambio se ve en todos sus perfiles
+        personService.updatePersonData(studentFind.getPerson(), studentRequestDTO);
         studentMapper.updateEntityFromDTO(studentRequestDTO, studentFind);
 
-        if (studentRequestDTO.photo() != null && !studentRequestDTO.photo().isEmpty()) {
-            // obtener nombre de la antigua
-            String oldNamePhoto = studentFind.getRoutePhoto();
-
-            // nueva foto
-            String fileName = fileStorageService.storeFile(studentRequestDTO.photo());
-            studentFind.setRoutePhoto(fileName);
-
-            if (oldNamePhoto != null && !oldNamePhoto.isEmpty()) {
-                fileStorageService.delteFile(oldNamePhoto);
-            }
-        }
         return studentMapper.toResponseDTO(studentFind);
     }
 
@@ -118,7 +102,7 @@ public class StudentServiceImpl implements StudentService {
 
     @Override
     public PaginateResponse<StudentResponseDTO> obtenerStudentPaginados(int page, int size, String search, LocalDate startDate, LocalDate endDate) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<Student> filtros = Specification
                 .where(StudentSpecification.searchAll(search))
@@ -165,7 +149,7 @@ public class StudentServiceImpl implements StudentService {
         Specification<Student> filtros = Specification
                 .where(StudentSpecification.searchAll(search));
 
-        List<Student> students = studentRepository.findAll(filtros);
+        List<Student> students = studentRepository.findAll(filtros, DefaultSort.CREATION_ASC);
 
         return students.stream()
                 .map(studentMapper::toSimpleResponseDTO)

@@ -18,11 +18,11 @@ public interface ManagerMapper {
     ManagerResponseDTO toResponseDTO(Manager manager);
 
     //a entidad
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Manager toEntity(ManagerRequestDTO requestDTO);
 
     //actualizar entidad existente
-    @Mapping(target = "routePhoto", ignore = true)
+    @Mapping(target = "person", ignore = true) // la persona la arma PersonService
     Manager updateEntityFromDTO(ManagerRequestUpdateDTO requestDTO, @MappingTarget Manager manager);
 
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")

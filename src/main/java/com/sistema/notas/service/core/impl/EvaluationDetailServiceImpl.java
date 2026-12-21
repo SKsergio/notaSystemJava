@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -12,7 +14,6 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.evaluation.EvaluationDetailSpecification;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -119,7 +120,7 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
     public PaginateResponse<EvaluationDetailResponseDTO> getDetailsPaginated(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
 
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<EvaluationDetail> filtros = Specification
                 .where(EvaluationDetailSpecification.search(search))
@@ -230,7 +231,7 @@ public class EvaluationDetailServiceImpl implements EvaluationDetailService {
     @Transactional(readOnly = true)
     @Override
     public PaginateResponse<EvaluationGradebookDTO> getEvaluationGradebook(int page, int size, Integer evaluationId) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = DefaultSort.page(page, size);
 
         Evaluation evaluation = evaluationsRepository.findById(evaluationId)
                 .orElseThrow(() -> new ResourceNotFoundException("Evaluación no encontrada"));

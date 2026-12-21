@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.core.degreeEnrollment.BatchEnrollmentRequestDTO;
 import com.sistema.notas.dto.core.degreeEnrollment.DegreeEnrollmentRequestDTO;
 import com.sistema.notas.dto.core.degreeEnrollment.DegreeEnrollmentResponseDTO;
@@ -21,7 +23,6 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.degree.DegreeEnrollmentSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -87,7 +88,7 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
     @Override
     public PaginateResponse<DegreeEnrollmentResponseDTO> obtenerEnrtollmentPaginados(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<DegreeEnrollment> filtros = Specification
                 .where(DegreeEnrollmentSpecification.search(search))
@@ -102,7 +103,7 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
 
     @Override
     public List<DegreeEnrollmentSimpleResponseDTO> listarToSelects() {
-        List<DegreeEnrollment> enrollments = degreeEnrollmentRepository.findAll();
+        List<DegreeEnrollment> enrollments = degreeEnrollmentRepository.findAll(DefaultSort.CREATION_ASC);
 
         return enrollments.stream()
                 .map(enr -> new DegreeEnrollmentSimpleResponseDTO(
@@ -131,7 +132,7 @@ public class DegreeEnrollmentServiceImpl implements DegreeEnrollmentService {
     @Override
     public PaginateResponse<DegreeEnrollmentResponseDTO> getEnrollmentsByAcademicCycle(int page, int size,
             Integer academicCycleId) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
         Page<DegreeEnrollment> enrollments = degreeEnrollmentRepository.findByAcademicCycleId(academicCycleId, pagable);
 
         return pageMapper.toPaginateResponse(

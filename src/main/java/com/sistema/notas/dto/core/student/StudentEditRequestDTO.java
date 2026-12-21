@@ -1,5 +1,7 @@
 package com.sistema.notas.dto.core.student;
 
+import com.sistema.notas.dto.core.people.PersonDataDTO;
+
 import com.sistema.notas.entity.enums.GenderEnum;
 import jakarta.validation.constraints.Email;
 import jakarta.validation.constraints.NotBlank;
@@ -53,6 +55,6 @@ public record StudentEditRequestDTO(
     @NotNull(message = "La fecha de nacimiento es obligatoria")
     @Past(message = "La fecha de nacimiento debe ser en el pasado")
     LocalDate birthDate
-) {
+) implements PersonDataDTO {
 }
 

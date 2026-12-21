@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.core.managerStudents.AssignedStudentDetailDTO;
 import com.sistema.notas.dto.core.managerStudents.ManagerStudentRequestDTO;
 import com.sistema.notas.dto.core.managerStudents.ManagerStudentRequestEditDTO;
@@ -17,7 +19,6 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.ManagerStudent.ManagerStudentSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -82,7 +83,7 @@ public class ManagerStudentServiceImpl implements ManagerStudentService {
 
     @Override
     public PaginateResponse<ManagerStudentResponseDTO> obtenerManagerStudents(int page, int size, String search, LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<ManagerStudents> filtros = Specification
                 .where(CatalogoSpecification.<ManagerStudents>createdBetween(fromDate, toDate));
@@ -96,7 +97,7 @@ public class ManagerStudentServiceImpl implements ManagerStudentService {
 
     @Override
     public PaginateResponse<AssignedStudentDetailDTO> getAsignedStudents(int page, int size, String search, Integer managerId) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<ManagerStudents> filtros = Specification
                 .where(ManagerStudentSpecification.byManagerId(managerId))
@@ -112,7 +113,7 @@ public class ManagerStudentServiceImpl implements ManagerStudentService {
 
     @Override
     public List<ManagerStudentResponseDTO> listarToSelects() {
-        List<ManagerStudents> registrations = managerStudentRepository.findAll();
+        List<ManagerStudents> registrations = managerStudentRepository.findAll(DefaultSort.CREATION_ASC);
         return managerStudentMapper.toResponseDTOList(registrations);
     }
 }

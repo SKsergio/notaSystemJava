@@ -58,8 +58,8 @@ public class UserProvisioningService {
                     return userRepository.save(newUser);
                 });
 
-        // 4. Otorgar membresía en UserTenantAccess si aún no la tiene
-        return userTenantAccessRepository.findByUserIdAndTenantId(user.getId(), currentTenantId)
+        // 4. Otorgar la membresía (perfil) con este rol si aún no la tiene; puede tener otros perfiles en el mismo colegio
+        return userTenantAccessRepository.findByUserIdAndTenantIdAndRoleName(user.getId(), currentTenantId, roleName)
                 .orElseGet(() -> {
                     UserTenantAccess access = new UserTenantAccess();
                     access.setUser(user);
@@ -84,9 +84,10 @@ public class UserProvisioningService {
     }
 
     /**
-     * Asocia un usuario global ya existente a un tenant con un rol determinado.
+     * Agrega a un usuario global ya existente un perfil (rol) en un tenant.
      * Uso exclusivo de superadmin (asignar ADMINs u otros roles a un colegio directamente).
-     * Si la membresia ya existia, actualiza el rol (operacion idempotente de "asegurar rol X").
+     * Un usuario puede tener varios perfiles en el mismo colegio: si ya tiene otro rol ahi, se conserva y se
+     * agrega este. Si ya tenia este mismo rol, devuelve esa membresia sin cambios (operacion idempotente).
      */
     @Transactional
     public UserTenantAccess assignExistingUserToTenant(Integer userId, Integer tenantId, String roleName) {
@@ -99,13 +100,14 @@ public class UserProvisioningService {
         Role role = roleRepository.findByName(roleName)
                 .orElseThrow(() -> new BadRequestException("El rol '" + roleName + "' no existe."));
 
-        UserTenantAccess access = userTenantAccessRepository.findByUserIdAndTenantId(userId, tenantId)
-                .orElseGet(UserTenantAccess::new);
-
-        access.setUser(user);
-        access.setTenant(tenant);
-        access.setRole(role);
-        return userTenantAccessRepository.save(access);
+        return userTenantAccessRepository.findByUserIdAndTenantIdAndRoleName(userId, tenantId, roleName)
+                .orElseGet(() -> {
+                    UserTenantAccess access = new UserTenantAccess();
+                    access.setUser(user);
+                    access.setTenant(tenant);
+                    access.setRole(role);
+                    return userTenantAccessRepository.save(access);
+                });
     }
 
     private Integer requireCurrentTenant() {

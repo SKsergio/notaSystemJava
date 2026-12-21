@@ -1,12 +1,12 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -97,7 +97,7 @@ public class PeriodSchemeServiceImpl implements PeriodSchemeService {
     @Override
     public PaginateResponse<CatalogueResponseDTO> getPaginatedPeriodSchemes(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<PeriodScheme> filtros = Specification
                 .where(CatalogoSpecification.<PeriodScheme>searchContains(search))
@@ -113,7 +113,7 @@ public class PeriodSchemeServiceImpl implements PeriodSchemeService {
 
     @Override
     public List<CatalogueSimpleResponseDTO> getPeriodSchemeSelect() {
-        return periodSchemeRepository.findAll().stream()
+        return periodSchemeRepository.findAll(DefaultSort.CREATION_ASC).stream()
                 .map(sc -> new CatalogueSimpleResponseDTO(sc.getId(), sc.getName()))
                 .toList();
     }

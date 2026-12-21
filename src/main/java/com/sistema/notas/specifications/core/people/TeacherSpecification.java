@@ -14,12 +14,12 @@ public class TeacherSpecification {
             String value = "%" + search.toUpperCase() + "%";
 
             return cb.or(
-                    cb.like(cb.upper(root.get("firstName")), value),
-                    cb.like(cb.upper(root.get("secondName")), value),
-                    cb.like(cb.upper(root.get("firstLastName")), value),
-                    cb.like(cb.upper(root.get("secondLastName")), value),
-                    cb.like(cb.upper(root.get("email")), value),
-                    cb.like(cb.upper(root.get("phoneNumber")), value));
+                    cb.like(cb.upper(root.get("person").get("firstName")), value),
+                    cb.like(cb.upper(root.get("person").get("secondName")), value),
+                    cb.like(cb.upper(root.get("person").get("firstLastName")), value),
+                    cb.like(cb.upper(root.get("person").get("secondLastName")), value),
+                    cb.like(cb.upper(root.get("person").get("email")), value),
+                    cb.like(cb.upper(root.get("person").get("phoneNumber")), value));
         };
     }
 }

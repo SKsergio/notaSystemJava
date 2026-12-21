@@ -1,11 +1,12 @@
 package com.sistema.notas.service.config.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.mapper.PageMapper;
 import java.time.LocalDate;
 import java.util.List;
 
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -86,7 +87,7 @@ public class TenantServiceImpl implements TenantService {
 
     @Override
     public PaginateResponse<TenantResponseDTO> getTenantPaginate(int page, int size, String search, LocalDate fromDate, LocalDate toDate) {
-                Pageable pagable = PageRequest.of(page, size);
+                Pageable pagable = DefaultSort.page(page, size);
 
         Specification<Tenant> filtros = Specification
                 .where(TenantSpecification.search(search))
@@ -109,7 +110,7 @@ public class TenantServiceImpl implements TenantService {
 
     @Override
     public List<TenantSimpleResponseDTO> listarToSelects() {
-        List<Tenant> tenants = tenantRepository.findAll();
+        List<Tenant> tenants = tenantRepository.findAll(DefaultSort.CREATION_ASC);
         return tenantMapper.toSimpleResponseTenantList(tenants);
        
     }

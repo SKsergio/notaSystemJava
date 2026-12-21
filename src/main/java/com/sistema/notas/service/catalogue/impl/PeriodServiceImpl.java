@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+import org.springframework.data.domain.Sort;
 import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsRequestDTO;
 import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsResponseDTO;
 import com.sistema.notas.dto.catalogues.Period.PeriodByCycleSubjectResponseDTO;
@@ -29,9 +31,7 @@ import com.sistema.notas.specifications.catalogue.PeriodSpecification;
 import com.sistema.notas.utils.DateRangeValidator;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -180,7 +180,7 @@ public class PeriodServiceImpl implements PeriodService {
     @Override
     public PaginateResponse<PeriodResponseDTO> obtenerPeriodsPaginados(int page, int size, String search, Integer courseId,
                                                                       LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<Period> filtros = Specification
                 .where(PeriodSpecification.search(search))

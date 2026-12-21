@@ -11,33 +11,37 @@ import lombok.EqualsAndHashCode;
 
 import java.time.Period;
 
+/**
+ * Persona de un colegio (tenant). Cada colegio tiene su propio registro de la persona: nunca se comparte entre
+ * tenants. Dentro del colegio, la persona puede tener varios perfiles (Teacher, Manager, Student), que apuntan a
+ * este registro por person_id (ver PersonProfile). Lo unico comun entre colegios es el User de login.
+ */
 @Entity
 @Table(name = "people", uniqueConstraints = {
         @UniqueConstraint(name = "uk_people_tenant_dui_active", columnNames = {"tenant_id", "dui", "active_key"})
 })
-@Inheritance(strategy = InheritanceType.JOINED)
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @SQLDelete(sql = "UPDATE people SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class InstitutionalPerson extends AuditableEntity{
-    
+
     @Column(name = "first_name", length = 25, nullable = false)
     protected String firstName;
 
     @Column(name = "second_name", length = 25, nullable = false)
     protected String secondName;
-    
+
     @Column(name = "first_last_name", length = 25, nullable = false)
     protected String firstLastName;
-    
+
     @Column(name = "second_last_name", length = 25, nullable = false)
     protected String secondLastName;
-    
+
     @Column(name = "address", length = 255)
     protected String address;
-    
+
     @Column(name = "phone_number", length = 15, nullable = false)
     protected String phoneNumber;
 
@@ -64,17 +68,17 @@ public class InstitutionalPerson extends AuditableEntity{
     @Transient
     public Integer getAge() {
         if (this.birthDate == null) {
-            return null; 
+            return null;
         }
-        return Period.between(this.birthDate, LocalDate.now()).getYears(); 
+        return Period.between(this.birthDate, LocalDate.now()).getYears();
     }
 
     @Transient
     public String getfullName() {
         if (this.firstName == null && this.firstLastName == null) {
-            return null; 
+            return null;
         }
         String completeName = this.firstName + " " + this.firstLastName;
-        return completeName; 
+        return completeName;
     }
 }

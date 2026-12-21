@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -7,7 +9,6 @@ import com.sistema.notas.dto.core.courseRegistration.BatchRegistrationCourseDTO;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.respository.core.DegreeEnrollmentRepository;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -126,7 +127,7 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
     public PaginateResponse<CourseRegistrationResponseDTO> obtenerRegistrosPaginados(int page, int size,
             String search, LocalDate fromDate, LocalDate toDate) {
 
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<CourseRegistration> filtros = Specification
                 .where(CourseRegistrationSpecification.search(search))
@@ -141,7 +142,7 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
 
     @Override
     public List<CourseRegistrationResponseDTO> listarToSelects() {
-       List<CourseRegistration> registrations = courseRegistrationRepository.findAll();
+       List<CourseRegistration> registrations = courseRegistrationRepository.findAll(DefaultSort.CREATION_ASC);
        return courseRegistrationMapper.toResponseDTOList(registrations);
     }
 
@@ -161,14 +162,14 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
     public List<CourseRegistrationResponseDTO> findByCourse(Integer courseId) {
 
         List<CourseRegistration> registrations =
-                courseRegistrationRepository.findByCourseId(courseId);
+                courseRegistrationRepository.findByCourseIdOrderByCreatedAtAscIdAsc(courseId);
 
         return courseRegistrationMapper.toResponseDTOList(registrations);
     }
     @Transactional(readOnly = true)
     @Override
     public PaginateResponse<CourseRegistrationResponseDTO> getRegistrationByCourse(int page, int size,Integer CourseId) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
         Page<CourseRegistration> courseRegistration = courseRegistrationRepository.findByCourseId(CourseId, pagable);
 
         return pageMapper.toPaginateResponse(

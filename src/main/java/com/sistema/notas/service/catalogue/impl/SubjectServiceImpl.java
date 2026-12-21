@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.catalogues.SubjectRequestDTO;
 import com.sistema.notas.dto.catalogues.SubjectResponseDTO;
@@ -17,7 +19,6 @@ import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import jakarta.transaction.Transactional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
@@ -80,7 +81,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     public PaginateResponse<SubjectResponseDTO> obtenerSubjectsPaginadas(int page, int size, String search, LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<Subject> filtros = Specification
                 .where(CatalogoSpecification.<Subject>searchContains(search))
@@ -96,7 +97,7 @@ public class SubjectServiceImpl implements SubjectService {
 
     @Override
     public List<CatalogueSimpleResponseDTO> obtenerSubjectSelect() {
-        List<Subject> subjects = subjectRepository.findAll();
+        List<Subject> subjects = subjectRepository.findAll(DefaultSort.CREATION_ASC);
 
         return subjects.stream()
                 .map(sb -> new CatalogueSimpleResponseDTO(sb.getId(), sb.getName()))

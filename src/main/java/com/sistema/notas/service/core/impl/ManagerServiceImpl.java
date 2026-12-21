@@ -1,19 +1,20 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.core.managers.*;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.core.Manager;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import com.sistema.notas.specifications.core.people.PersonSpecification;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.ManagerMapper;
 import com.sistema.notas.respository.core.ManagerRepository;
-import com.sistema.notas.respository.core.PersonRepository;
+import com.sistema.notas.entity.InstitutionalPerson;
 import com.sistema.notas.service.core.ManagerService;
-import com.sistema.notas.service.fileStorage.FileStorageService;
+import com.sistema.notas.service.core.PersonService;
 import com.sistema.notas.service.security.UserProvisioningService;
 
 import lombok.RequiredArgsConstructor;
@@ -32,9 +33,7 @@ public class ManagerServiceImpl implements ManagerService {
     private final ManagerRepository managerRepository;
     private final PageMapper pageMapper;
     private final ManagerMapper managerMapper;
-    private final PersonRepository personRepository;
-    //servicio de imagnes
-    private final FileStorageService fileStorageService;
+    private final PersonService personService;
     //servoicio de seguridad
     private final UserProvisioningService userProvisioningService;
 
@@ -42,25 +41,20 @@ public class ManagerServiceImpl implements ManagerService {
     @Override
     @Transactional
     public ManagerResponseDTO save(ManagerRequestDTO manager) {
-        if (personRepository.existsByEmail(manager.email())){
-            throw new BadRequestException("Ya hay una persona registrada en el sistema con el correo: " + manager.email());
+        if (manager.personId() != null && managerRepository.existsByPersonId(manager.personId())) {
+            throw new BadRequestException("Esta persona ya tiene un perfil de encargado en la institución.");
         }
 
-        if (manager.dui() != null && personRepository.existsByDui(manager.dui())) {
-            throw new BadRequestException("Ya hay una persona registrada con este DUI: " + manager.dui());
-        }
+        // Persona existente (personId) o nueva; valida correo, DUI y foto
+        InstitutionalPerson person = personService.resolveForNewProfile(manager.personId(), manager);
 
         Manager entity = managerMapper.toEntity(manager);
-
-        if (manager.photo() != null && !manager.photo().isEmpty()) {
-            String fileName = fileStorageService.storeFile(manager.photo());
-            entity.setRoutePhoto(fileName);
-        }
+        entity.setPerson(person);
 
         Manager saved = managerRepository.save(entity);
-       
-        //crear el usuario global y asignar el rol
-        userProvisioningService.provisionUserForCurrentTenant(saved.getEmail(), "MANAGER", saved.getId());
+
+        //crear el usuario global (o reutilizarlo) y agregarle el perfil de encargado
+        userProvisioningService.provisionUserForCurrentTenant(person.getEmail(), "MANAGER", saved.getId());
         return managerMapper.toResponseDTO(saved);
     }
 
@@ -71,27 +65,9 @@ public class ManagerServiceImpl implements ManagerService {
                 ()->new BadRequestException("No ecxiste ningun encargado con el id: " + id)
         );
 
-        //validando correos  y dui en la tabla principal
-        if (personRepository.existsByEmailAndIdNot(manager.email(), id)) {
-            throw new BadRequestException("El correo " + manager.email() + " ya está siendo usado por otro encargado.");
-        }
-
-        if (personRepository.existsByDuiAndIdNot(manager.dui(), id)) {
-            throw new BadRequestException("El DUI " + manager.dui() + " ya está siendo usado por otro encargado.");
-        }
-
+        // Los datos personales son de la persona: el cambio se ve en todos sus perfiles
+        personService.updatePersonData(managerFind.getPerson(), manager);
         managerMapper.updateEntityFromDTO(manager, managerFind);
-
-        if (manager.photo() != null && !manager.photo().isEmpty()){
-            String oldNamePhoto = managerFind.getRoutePhoto();
-
-            String fileName = fileStorageService.storeFile(manager.photo());
-            managerFind.setRoutePhoto(fileName);
-
-            if (oldNamePhoto != null && oldNamePhoto.isEmpty()){
-                fileStorageService.delteFile(oldNamePhoto);
-            }
-        }
 
         return managerMapper.toResponseDTO(managerFind);
 
@@ -109,7 +85,7 @@ public class ManagerServiceImpl implements ManagerService {
 
     @Override
     public PaginateResponse<ManagerResponseDTO> obtenerManagerPaginados(int page, int size, String search, LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<Manager> filtros = Specification
                 .where(PersonSpecification.<Manager>searchContains(search))
@@ -127,7 +103,7 @@ public class ManagerServiceImpl implements ManagerService {
         Specification<Manager> filtros = Specification
                 .where(PersonSpecification.searchContains(search));
 
-        List<Manager>  managers= managerRepository.findAll(filtros);
+        List<Manager>  managers= managerRepository.findAll(filtros, DefaultSort.CREATION_ASC);
 
         return managers.stream().
                 map(managerMapper::toSimpleResponseDTO).

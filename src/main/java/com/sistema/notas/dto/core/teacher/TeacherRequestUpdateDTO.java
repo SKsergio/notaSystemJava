@@ -1,5 +1,7 @@
 package com.sistema.notas.dto.core.teacher;
 
+import com.sistema.notas.dto.core.people.PersonDataDTO;
+
 import com.sistema.notas.entity.enums.GenderEnum;
 
 import jakarta.validation.constraints.Email;
@@ -59,5 +61,5 @@ public record TeacherRequestUpdateDTO(
     @NotBlank(message = "El dui no puede venir vacio")
     @Size(max = 10, message = "El dui no cumple con el formato requerido")
     String dui
-) {
+) implements PersonDataDTO {
 }

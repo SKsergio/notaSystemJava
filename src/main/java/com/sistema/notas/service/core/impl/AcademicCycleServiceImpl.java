@@ -1,5 +1,7 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
@@ -10,7 +12,6 @@ import org.springframework.transaction.annotation.Transactional;
 import com.sistema.notas.entity.enums.StatusEnum;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 
@@ -167,7 +168,7 @@ public class AcademicCycleServiceImpl implements AcademicCycleService {
     @Override
     public PaginateResponse<AcademicCycleResponseDTO> obtenerAcademicCyclesPaginados(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size);
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<AcademicCycle> filtros = Specification
                 .where(AcademicCycleSpecification.search(search))
@@ -182,7 +183,7 @@ public class AcademicCycleServiceImpl implements AcademicCycleService {
 
     @Override
     public List<AcademicCycleSimpleResponseDTO> listarToSelects() {
-        List<AcademicCycle> academicCycles = academicCycleRepository.findAll();
+        List<AcademicCycle> academicCycles = academicCycleRepository.findAll(DefaultSort.CREATION_ASC);
 
         return academicCycles.stream()
                 .map(gdt -> new AcademicCycleSimpleResponseDTO(

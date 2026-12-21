@@ -6,6 +6,7 @@ import java.util.Set;
 import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
+import com.sistema.notas.entity.AuditableEntity;
 import com.sistema.notas.entity.GlobalAuditableEntity;
 import com.sistema.notas.entity.Tenant;
 
@@ -25,7 +26,8 @@ import lombok.Setter;
 
 @Entity
 @Table(name = "user_tenant_access", uniqueConstraints = {
-    @UniqueConstraint(columnNames = {"user_id", "tenant_id", "role_id"})
+    @UniqueConstraint(name = "uk_user_tenant_access_user_tenant_role_active",
+            columnNames = {"user_id", "tenant_id", "role_id", "active_key"})
 })
 @Getter @Setter
 @NoArgsConstructor
@@ -52,6 +54,12 @@ public class UserTenantAccess extends GlobalAuditableEntity{
     //persona institucional
     @Column(name = "institutional_person_id", nullable = true)
     private Integer institutionalPersonId; // Puede ser teacherId o studentId, dependiendo del rol
+
+    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION):
+    // una membresia borrada (soft-delete) no bloquea volver a crear la persona con el mismo correo y rol
+    @Column(name = "active_key", insertable = false, updatable = false,
+            columnDefinition = AuditableEntity.ACTIVE_KEY_DEFINITION)
+    private Integer activeKey;
 
    //EXCPECIONES POR USUARIO
    @ManyToMany(fetch = FetchType.LAZY)

@@ -1,14 +1,15 @@
 package com.sistema.notas.service.core.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import java.time.LocalDate;
 import java.util.List;
 
-import com.sistema.notas.respository.core.PersonRepository;
+import com.sistema.notas.entity.InstitutionalPerson;
 import com.sistema.notas.specifications.core.people.PersonSpecification;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -27,7 +28,7 @@ import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.TeacherMapper;
 import com.sistema.notas.respository.core.TeacherRepository;
 import com.sistema.notas.service.core.TeacherService;
-import com.sistema.notas.service.fileStorage.FileStorageService;
+import com.sistema.notas.service.core.PersonService;
 import com.sistema.notas.service.security.UserProvisioningService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import lombok.RequiredArgsConstructor;
@@ -39,11 +40,9 @@ public class TeacherServiceImpl implements TeacherService {
     private final TeacherRepository teacherRepository;
     private final PageMapper pageMapper;
     private final TeacherMapper teacherMapper;
-    private final PersonRepository personRepository;
+    private final PersonService personService;
     private final UserProvisioningService userProvisioningService;
     
-    //servicio de imagenes
-    private final FileStorageService fileStorageService;
 
     // los trabajaremos despues
     @Override
@@ -64,24 +63,18 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     @Transactional
     public TeacherResponseDTO save(TeacherRequestDTO teacher) {
-        if (personRepository.existsByEmail(teacher.email())) {
-            throw new BadRequestException("Ya hay una persona registrada en el sistema con el correo: " + teacher.email());
+        if (teacher.personId() != null && teacherRepository.existsByPersonId(teacher.personId())) {
+            throw new BadRequestException("Esta persona ya tiene un perfil de docente en la institución.");
         }
 
-        if (teacher.dui() != null && personRepository.existsByDui(teacher.dui())) {
-            throw new BadRequestException("Ya hay una persona registrada con este DUI: " + teacher.dui());
-        }
+        // Persona existente (personId) o nueva; valida correo, DUI y foto
+        InstitutionalPerson person = personService.resolveForNewProfile(teacher.personId(), teacher);
 
         Teacher entity = teacherMapper.toEntity(teacher);
-
-        // aca ira el procesaminto de la foto, llamdno al servicio de imagnes
-        if (teacher.photo() != null && !teacher.photo().isEmpty()) {
-            String fileName = fileStorageService.storeFile(teacher.photo());
-            entity.setRoutePhoto(fileName);
-        }
+        entity.setPerson(person);
 
         Teacher saved = teacherRepository.save(entity);
-        userProvisioningService.provisionUserForCurrentTenant(saved.getEmail(), "TEACHER", saved.getId());
+        userProvisioningService.provisionUserForCurrentTenant(person.getEmail(), "TEACHER", saved.getId());
         return teacherMapper.toResponseDTO(saved);
     }
 
@@ -91,28 +84,9 @@ public class TeacherServiceImpl implements TeacherService {
         Teacher teacherFind = teacherRepository.findById(id).orElseThrow(
                 () -> new ResourceNotFoundException("No esixte ningun maestro con el id: " + id));
 
-        if (personRepository.existsByEmailAndIdNot(teacher.email(), id)) {
-            throw new BadRequestException("El correo " + teacher.email() + " ya está siendo usado por otro docente.");
-        }
-
-        if (personRepository.existsByDuiAndIdNot(teacher.dui(), id)) {
-            throw new BadRequestException("El DUI " + teacher.dui() + " ya está siendo usado por otro docente.");
-        }
-
+        // Los datos personales son de la persona: el cambio se ve en todos sus perfiles
+        personService.updatePersonData(teacherFind.getPerson(), teacher);
         teacherMapper.updateEntityFromDTO(teacher, teacherFind);
-
-        if (teacher.photo() != null && !teacher.photo().isEmpty()) {
-            //obtener nombre de la antigua
-            String oldNamePhoto = teacherFind.getRoutePhoto();
-
-            //bueva foto
-            String fileName = fileStorageService.storeFile(teacher.photo());
-            teacherFind.setRoutePhoto(fileName);
-
-            if (oldNamePhoto != null && !oldNamePhoto.isEmpty()) {
-                fileStorageService.delteFile(oldNamePhoto);
-            }
-        }
 
         return teacherMapper.toResponseDTO(teacherFind);
     }
@@ -129,7 +103,7 @@ public class TeacherServiceImpl implements TeacherService {
     @Override
     public PaginateResponse<TeacherResponseDTO> obtenerTeacherPaginados(int page, int size, String search,
             LocalDate fromDate, LocalDate toDate) {
-        Pageable pagable = PageRequest.of(page, size);
+        Pageable pagable = DefaultSort.page(page, size);
 
         Specification<Teacher> filtros = Specification
                 .where(PersonSpecification.<Teacher>searchContains(search))
@@ -144,7 +118,7 @@ public class TeacherServiceImpl implements TeacherService {
 
     @Override
     public List<TeacherSimpleResponseDTO> listartoSelect() {
-         List<Teacher> teachers = teacherRepository.findAll();
+         List<Teacher> teachers = teacherRepository.findAll(DefaultSort.CREATION_ASC);
 
         return teachers.stream()
                 .map(tch -> new TeacherSimpleResponseDTO(

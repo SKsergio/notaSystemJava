@@ -18,8 +18,8 @@ public class EvaluationDetailSpecification {
 
             return criteriaBuilder.or(
                     // fullName y Course.name son @Transient: se busca por columnas reales
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("firstName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("firstLastName")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("person").get("firstName")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("person").get("firstLastName")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("evaluation").get("name")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(
                             root.get("evaluation").get("period").get("course").get("subject").get("name")), searchPattern)

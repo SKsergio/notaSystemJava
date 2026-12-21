@@ -1,5 +1,7 @@
 package com.sistema.notas.service.catalogue.impl;
 
+import com.sistema.notas.utils.DefaultSort;
+
 import com.sistema.notas.dto.catalogues.CatalogueSimpleResponseDTO;
 import com.sistema.notas.dto.catalogues.CourseType.CourseTypeRequestDTO;
 import com.sistema.notas.dto.catalogues.CourseType.CourseTypeResponseDTO;
@@ -16,9 +18,7 @@ import com.sistema.notas.service.catalogue.CourseTypeService;
 import com.sistema.notas.specifications.catalogue.CatalogoSpecification;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
-import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,7 +80,7 @@ public class CourseTypeServiceImpl implements CourseTypeService {
     @Override
     public PaginateResponse<CourseTypeResponseDTO> getPaginated(int page, int size, String search,
                                                                LocalDate fromDate, LocalDate toDate) {
-        Pageable pageable = PageRequest.of(page, size, Sort.by(Sort.Direction.DESC, "createdAt"));
+        Pageable pageable = DefaultSort.page(page, size);
 
         Specification<CourseType> filtros = Specification
                 .where(CatalogoSpecification.<CourseType>searchContains(search))
@@ -96,7 +96,7 @@ public class CourseTypeServiceImpl implements CourseTypeService {
 
     @Override
     public List<CatalogueSimpleResponseDTO> getSelect() {
-        return courseTypeRepository.findAll().stream()
+        return courseTypeRepository.findAll(DefaultSort.CREATION_ASC).stream()
                 .map(ct -> new CatalogueSimpleResponseDTO(ct.getId(), ct.getName()))
                 .toList();
     }
