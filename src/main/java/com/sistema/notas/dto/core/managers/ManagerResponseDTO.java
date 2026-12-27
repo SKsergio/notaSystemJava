@@ -6,6 +6,7 @@ import java.time.LocalDateTime;
 
 public record ManagerResponseDTO(
         Integer id,
+        Integer personId,
         String fullName,
         String address,
         String phoneNumber,

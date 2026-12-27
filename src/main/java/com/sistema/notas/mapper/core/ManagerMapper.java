@@ -1,10 +1,7 @@
 package com.sistema.notas.mapper.core;
 
-import com.sistema.notas.dto.core.course.CourseSimpleResponseDTO;
-import com.sistema.notas.dto.core.academicCycle.AcademicCycleAssignedDTO;
 import com.sistema.notas.dto.core.managers.*;
 import com.sistema.notas.dto.core.student.AssignedStudentDTO;
-import com.sistema.notas.dto.core.student.StudentSimpleResponseDTO;
 import com.sistema.notas.entity.core.*;
 import org.mapstruct.*;
 
@@ -15,6 +12,7 @@ import org.mapstruct.*;
 public interface ManagerMapper {
     //manager responseDTO
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     ManagerResponseDTO toResponseDTO(Manager manager);
 
     //a entidad
@@ -31,6 +29,7 @@ public interface ManagerMapper {
     //response full
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
     @Mapping(source = "studentRelations", target = "assignedStudents")
+    @Mapping(source = "person.id", target = "personId")
     ManagerFullResponseDTO toFullResponse(Manager entity);
 
     @Mapping(source = "student.id", target = "studentId")
@@ -40,6 +39,7 @@ public interface ManagerMapper {
 
     //simpleREsponse
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     ManagerSimpleResponseDTO toSimpleResponseDTO(Manager manager);
 
 

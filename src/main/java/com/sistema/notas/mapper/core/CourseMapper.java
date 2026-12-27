@@ -132,7 +132,7 @@ public interface CourseMapper {
     default TeacherSimpleResponseDTO mapTeacherToSimpleDTO(Teacher teacher) {
         if (teacher == null)
             return null;
-        return new TeacherSimpleResponseDTO(teacher.getId(), teacher.getfullName(),
+        return new TeacherSimpleResponseDTO(teacher.getId(), teacher.getPerson().getId(), teacher.getfullName(),
                 teacher.getEmail(), teacher.getRoutePhoto(), teacher.getAge(), teacher.getDui());
     }
 

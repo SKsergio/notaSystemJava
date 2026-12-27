@@ -8,6 +8,7 @@ import com.sistema.notas.dto.core.managerStudents.ManagerStudentRequestEditDTO;
 import com.sistema.notas.dto.core.managerStudents.ManagerStudentResponseDTO;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.entity.core.*;
+import com.sistema.notas.exceptions.BadRequestException;
 import com.sistema.notas.exceptions.ResourceNotFoundException;
 import com.sistema.notas.mapper.PageMapper;
 import com.sistema.notas.mapper.core.ManagerStudentMapper;
@@ -50,6 +51,11 @@ public class ManagerStudentServiceImpl implements ManagerStudentService {
                 .orElseThrow(
                         () -> new ResourceNotFoundException(
                                 "No existe ningun encargado con el ID: " + requestDTO.managerId()));
+
+        // Los ids de perfil no sirven para comparar: la misma persona puede tener perfil de estudiante y de encargado
+        if (student.getPerson().getId().equals(manager.getPerson().getId())) {
+            throw new BadRequestException("Un estudiante no puede ser su propio encargado.");
+        }
 
         if (managerStudentRepository.isManagerStudentDuplicated(requestDTO.studentId(), requestDTO.managerId(), 0)) {
             throw new IllegalArgumentException("Ya existe una inscripción para este estudiante y curso");

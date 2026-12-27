@@ -7,6 +7,7 @@ import com.sistema.notas.entity.enums.GenderEnum;
 
 public record StudentResponseDTO(
         Integer id,
+        Integer personId,
         String fullName,
         String address,
         String carnet,

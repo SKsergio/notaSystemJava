@@ -9,6 +9,7 @@ import java.util.List;
 
 public record ManagerFullResponseDTO(
         Integer id,
+        Integer personId,
         String fullName,
         String address,
         String email,

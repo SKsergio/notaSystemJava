@@ -65,6 +65,7 @@ public interface EvaluationDetailMapper {
             return null;
         return new StudentSimpleResponseDTO(
             student.getId(),
+            student.getPerson().getId(),
             student.getfullName(),
             student.getCarnet(),
             student.getEmail(),

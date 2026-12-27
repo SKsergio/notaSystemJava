@@ -70,7 +70,7 @@ public interface AcademicCycleMapper {
     default TeacherSimpleResponseDTO mapTeacherToSimpleDTO(Teacher tutor) {
         if (tutor == null)
             return null;
-        return new TeacherSimpleResponseDTO(tutor.getId(), tutor.getfullName(),
+        return new TeacherSimpleResponseDTO(tutor.getId(), tutor.getPerson().getId(), tutor.getfullName(),
                 tutor.getEmail(), tutor.getRoutePhoto(), tutor.getAge(), tutor.getDui());
     }
 

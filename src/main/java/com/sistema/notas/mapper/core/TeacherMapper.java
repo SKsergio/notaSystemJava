@@ -25,6 +25,7 @@ import com.sistema.notas.entity.core.Teacher;
 public interface TeacherMapper {
     //teacher responseDTO
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     TeacherResponseDTO toResponseDTO(Teacher teacher);
 
     //a entidad
@@ -40,6 +41,7 @@ public interface TeacherMapper {
 
     //response full
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     TeacherFullResponseDTO toFullResponse(Teacher entity);
 
     @Mapping(source = "section.name", target = "sectionName")

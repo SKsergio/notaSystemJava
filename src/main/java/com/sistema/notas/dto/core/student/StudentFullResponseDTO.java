@@ -6,6 +6,7 @@ import java.time.LocalDate;
 
 public record StudentFullResponseDTO(
         Integer id,
+        Integer personId,
         String fullName,
         String carnet,
         String email,

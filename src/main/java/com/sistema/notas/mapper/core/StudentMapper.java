@@ -18,13 +18,16 @@ import org.mapstruct.Mapping;
 public interface StudentMapper {
     
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     StudentResponseDTO toResponseDTO(Student student);
 
     @Mapping(source = "student.routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
     @Mapping(source = "currentDegree", target = "currentDegree")
+    @Mapping(source = "student.person.id", target = "personId")
     StudentResponseDTO toResponseDTOWithDegree(Student student, String currentDegree);
 
     @Mapping(source = "routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
+    @Mapping(source = "person.id", target = "personId")
     StudentSimpleResponseDTO toSimpleResponseDTO(Student student);
 
     @Mapping(target = "person", ignore = true) // la persona la arma PersonService
@@ -41,6 +44,7 @@ public interface StudentMapper {
     @Mapping(source = "student.routePhoto", target = "routePhoto", qualifiedByName = "mapPhotoUrl")
     @Mapping(source = "currentDegree", target = "currentDegree")
     @Mapping(source = "academicCycleId", target = "academicCycleId")
+    @Mapping(source = "student.person.id", target = "personId")
     StudentFullResponseDTO toFullResponse(Student student, String currentDegree, Integer academicCycleId);
 
     @Named("mapPhotoUrl")
