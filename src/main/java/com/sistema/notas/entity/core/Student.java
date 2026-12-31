@@ -8,7 +8,6 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.ForeignKey;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
-import jakarta.persistence.UniqueConstraint;
 import lombok.EqualsAndHashCode;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -18,9 +17,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 @Entity
-@Table(name = "students", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_students_person_active", columnNames = {"person_id", "active_key"})
-})
+@Table(name = "students")
 @AssociationOverride(name = "person",
         joinColumns = @JoinColumn(name = "person_id", nullable = false),
         foreignKey = @ForeignKey(name = "fk_students_person"))

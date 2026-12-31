@@ -1,6 +1,5 @@
 package com.sistema.notas.controller.catalogues;
 
-import com.sistema.notas.dto.catalogues.*;
 import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsRequestDTO;
 import com.sistema.notas.dto.catalogues.Period.GeneratePeriodsResponseDTO;
 import com.sistema.notas.dto.catalogues.Period.PeriodByCycleSubjectResponseDTO;
@@ -31,7 +30,7 @@ public class PeriodController {
     private final PeriodService periodService;
 
     @PostMapping
-    public ResponseEntity<PeriodResponseDTO> createPerid(@Validated @RequestBody PeriodRequestDTO period){
+    public ResponseEntity<PeriodResponseDTO> createPerid(@Validated @RequestBody PeriodRequestDTO period) {
         return ResponseEntity.status(HttpStatus.CREATED).body(periodService.save(period));
     }
 
@@ -42,14 +41,15 @@ public class PeriodController {
             @RequestParam(required = false) String search,
             @RequestParam(required = false) Integer courseId,
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate fromDate,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate){
+            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(
                 periodService.obtenerPeriodsPaginados(page, size, search, courseId, fromDate, toDate));
     }
 
     // courseId opcional: sin el trae los periodos de todos los cursos
     @GetMapping("all")
-    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods(@RequestParam(required = false) Integer courseId) {
+    public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriods(
+            @RequestParam(required = false) Integer courseId) {
         return ResponseEntity.status(HttpStatus.OK).body(periodService.listartoSelects(courseId));
     }
 
@@ -61,8 +61,7 @@ public class PeriodController {
 
     @GetMapping("allByGrade/{academicCycleId}")
     public ResponseEntity<List<PeriodSimpleResponseDto>> getAllPeriodsByGrade(
-            @PathVariable Integer academicCycleId
-    ) {
+            @PathVariable Integer academicCycleId) {
         return ResponseEntity.ok(periodService.periodsByGrades(academicCycleId));
     }
 
@@ -82,7 +81,7 @@ public class PeriodController {
     @PatchMapping("/{id}")
     public ResponseEntity<PeriodResponseDTO> updatePeriods(
             @PathVariable Integer id,
-            @Validated @RequestBody PeriodRequestDTO requestDTO){
+            @Validated @RequestBody PeriodRequestDTO requestDTO) {
         return ResponseEntity.status(HttpStatus.OK).body(periodService.update(id, requestDTO));
     }
 

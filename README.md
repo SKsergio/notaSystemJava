@@ -36,8 +36,9 @@ cd notaSystemJava
 
 ## 3. Base de datos
 
-Se usa **PostgreSQL 16**. Hibernate (`spring.jpa.hibernate.ddl-auto=update` por defecto) crea y actualiza las
-**tablas** al arrancar, pero **no crea la base de datos en sí**.
+Se usa **PostgreSQL 16**. **Flyway** crea y actualiza las **tablas** al arrancar, con los
+scripts de `src/main/resources/db/migration`, pero **no crea la base de datos en sí**. Hibernate solo valida que las
+entidades coincidan con las tablas (`ddl-auto=validate`).
 
 - **Con Docker** (sección 5) no hay que hacer nada: el contenedor `db` crea la base `sirio_system` la primera vez y
   guarda los datos en el volumen `pgdata`.
@@ -47,11 +48,11 @@ Se usa **PostgreSQL 16**. Hibernate (`spring.jpa.hibernate.ddl-auto=update` por 
   psql -U postgres -c "CREATE DATABASE sirio_system;"
   ```
 
-> ⚠️ **Importante**: no pongas `DDL_AUTO=create` donde haya datos que conservar: **cada reinicio borraría y
-> recrearía todo el schema**. Usa `update` en desarrollo y `validate` en producción.
+> ⚠️ **Importante**: deja `DDL_AUTO=validate`. Con `create`, **cada reinicio borraría y recrearía todo el schema**;
+> con `update`, Hibernate cambiaría tablas fuera de las migraciones.
 
-> Al primer arranque verás warnings como `constraint "..." does not exist, skipping`. Son normales: Hibernate intenta
-> borrar restricciones que aún no existen antes de crearlas.
+> Cada cambio en una entidad que afecte a las tablas necesita una migración nueva (`V3__descripcion.sql`, ...). No
+> edites una migración ya aplicada: Flyway detecta el cambio y la app no arranca.
 
 ---
 
@@ -71,7 +72,7 @@ y `docker-compose.yml` también lo lee. **No subas `.env` al repositorio** (ya e
 | `DB_URL` | Sí | — | URL JDBC, ej. `jdbc:postgresql://localhost:5432/sirio_system`. En Docker el compose la sobrescribe con el host `db`. |
 | `DB_USERNAME` | Sí | — | Usuario de PostgreSQL (`postgres` en la plantilla) |
 | `DB_PASSWORD` | Sí | — | Contraseña de PostgreSQL. Docker la usa también para crear el usuario de la BD. |
-| `DDL_AUTO` | No | `update` | Estrategia de Hibernate para el schema (`update`, `validate`, ...) |
+| `DDL_AUTO` | No | `validate` | Estrategia de Hibernate para el schema. Dejar en `validate`: las tablas las maneja Flyway |
 | `SHOW_SQL` | No | `false` | Mostrar el SQL generado en el log |
 | `PHOTO_DIR` | No | `uploads/photos` | Carpeta donde se guardan las fotos subidas |
 | `JWT_SECRET` | Sí | — | Secreto HMAC-SHA256 para firmar los JWT. **Debe tener al menos 32 caracteres**: la app falla al arrancar si es más corto. |

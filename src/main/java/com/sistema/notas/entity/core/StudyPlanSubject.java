@@ -18,19 +18,13 @@ import org.hibernate.annotations.SQLRestriction;
 
 // Materia que forma parte de un plan de estudios para un grado concreto (malla curricular)
 @Entity
-@Table(name = "study_plan_subjects", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_study_plan_subjects_plan_degree_subject_active",
-                columnNames = {"tenant_id", "study_plan_id", "degree_id", "subject_id", "active_key"})
-})
+@Table(name = "study_plan_subjects")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @SQLDelete(sql = "UPDATE study_plan_subjects SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class StudyPlanSubject extends AuditableEntity{
-
-    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
-    private Integer activeKey;
 
     @Column(name = "credit_units")
     private Integer creditUnits;

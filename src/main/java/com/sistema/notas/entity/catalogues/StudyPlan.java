@@ -12,20 +12,13 @@ import org.hibernate.annotations.SQLRestriction;
 import java.time.LocalDate;
 
 @Entity
-@Table(name = "study_plans", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_study_plans_tenant_name_version_active",
-                columnNames = {"tenant_id", "name", "version", "active_key"})
-})
+@Table(name = "study_plans")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
 @SQLDelete(sql = "UPDATE study_plans SET active = false WHERE id = ?")
 @SQLRestriction("active = true")
 public class StudyPlan extends AuditableEntity {
-
-    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
-    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
-    private Integer activeKey;
 
     @Column(name = "name", length = 150, nullable = false)
     private String name;

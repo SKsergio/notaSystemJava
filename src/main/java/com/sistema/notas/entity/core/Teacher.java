@@ -14,9 +14,7 @@ import com.sistema.notas.entity.PersonProfile;
 import java.util.List;
 
 @Entity
-@Table(name = "teachers", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_teachers_person_active", columnNames = {"person_id", "active_key"})
-})
+@Table(name = "teachers")
 @AssociationOverride(name = "person",
         joinColumns = @JoinColumn(name = "person_id", nullable = false),
         foreignKey = @ForeignKey(name = "fk_teachers_person"))

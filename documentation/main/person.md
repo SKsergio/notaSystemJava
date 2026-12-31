@@ -195,12 +195,12 @@ cambia su email de login. Cambiar el email de acceso (login) queda para un flujo
 * `InstitutionalPerson` (`people`) guarda los datos personales y pertenece a **un solo colegio**. Nunca se comparte
   entre tenants: la misma persona en otro colegio es otra fila. Lo único común entre colegios es el `User` de login.
 * `Teacher`, `Manager` y `Student` extienden `entity/PersonProfile`: cada perfil tiene su propio `id` y apunta a la
-  persona por `person_id`. Cada tabla de perfil tiene `UNIQUE (person_id, active_key)`: a lo sumo un perfil activo de
-  cada tipo por persona.
+  persona por `person_id`. Cada tabla de perfil tiene un índice único parcial `(person_id) WHERE active`: a lo sumo un
+  perfil activo de cada tipo por persona.
 * Los perfiles exponen getters de solo lectura (`getEmail()`, `getfullName()`, `getRoutePhoto()`, ...) que delegan
   en la persona. Los datos personales solo se escriben con `PersonService`.
-* El correo y el DUI son únicos por colegio en `people` (validación en `PersonServiceImpl`; el DUI también por la
-  restricción `uk_people_tenant_dui_active`).
+* El correo y el DUI son únicos por colegio en `people` (validación en `PersonServiceImpl`; el DUI también por el
+  índice único parcial `uk_people_tenant_dui_active`).
 
 ### Crear un segundo perfil para la misma persona
 Ejemplo: Sergio ya es docente y ahora también será encargado en el mismo colegio.
@@ -226,7 +226,7 @@ Ejemplo: Sergio ya es docente y ahora también será encargado en el mismo coleg
 ### Archivos
 | Archivo | Rol |
 |---|---|
-| `entity/PersonProfile.java` | Base de los perfiles: `person_id`, `active_key`, getters delegados |
+| `entity/PersonProfile.java` | Base de los perfiles: `person_id`, getters delegados |
 | `service/core/PersonService.java`, `impl/PersonServiceImpl.java` | Alta, edición, validación y búsqueda de personas |
 | `controller/core/PersonController.java` | `GET /api/core/people/search` |
 | `dto/core/people/PersonDataDTO.java` | Interfaz que implementan los DTOs de alta y edición de perfiles |

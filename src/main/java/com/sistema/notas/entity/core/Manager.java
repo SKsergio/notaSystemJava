@@ -13,9 +13,7 @@ import org.hibernate.annotations.SQLRestriction;
 import java.util.List;
 
 @Entity
-@Table(name = "managers", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_managers_person_active", columnNames = {"person_id", "active_key"})
-})
+@Table(name = "managers")
 @AssociationOverride(name = "person",
         joinColumns = @JoinColumn(name = "person_id", nullable = false),
         foreignKey = @ForeignKey(name = "fk_managers_person"))

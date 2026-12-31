@@ -14,9 +14,9 @@ import java.util.Map;
 @RestControllerAdvice
 public class GlobalExceptionHandler {
 
-    // Mensajes por restriccion de BD. La clave es el nombre declarado en @UniqueConstraint.
+    // Mensajes por restriccion de BD. La clave es el nombre del indice unico en las migraciones (db/migration).
     private static final Map<String, String> CONSTRAINT_MESSAGES = Map.of(
-            "uk_courses_grade_subject_active", "Ya existe un curso de esta materia en el ciclo indicado.",
+            "uk_courses_cycle_subject_active", "Ya existe un curso de esta materia en el ciclo indicado.",
             "uk_degrees_tenant_code_active", "Ya existe un grado con este codigo.",
             "uk_sections_tenant_code_active", "Ya existe una seccion con este codigo.",
             "uk_subjects_tenant_code_active", "Ya existe una materia con este codigo.",

@@ -10,9 +10,7 @@ import org.hibernate.annotations.SQLDelete;
 import org.hibernate.annotations.SQLRestriction;
 
 @Entity
-@Table(name = "period_schemes", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_period_schemes_tenant_code_active", columnNames = {"tenant_id", "code", "active_key"})
-})
+@Table(name = "period_schemes")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)

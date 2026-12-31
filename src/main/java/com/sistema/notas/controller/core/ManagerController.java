@@ -1,7 +1,6 @@
 package com.sistema.notas.controller.core;
 
 import com.sistema.notas.dto.core.managers.*;
-import com.sistema.notas.dto.core.student.*;
 import com.sistema.notas.dto.generics.PaginateResponse;
 import com.sistema.notas.service.core.ManagerService;
 import lombok.RequiredArgsConstructor;
@@ -23,14 +22,14 @@ public class ManagerController {
 
     @PostMapping
     @PreAuthorize("hasRole('ADMIN')")
-    public ResponseEntity<ManagerResponseDTO> createManager(@Validated @ModelAttribute ManagerRequestDTO managerRequest) {
+    public ResponseEntity<ManagerResponseDTO> createManager(
+            @Validated @ModelAttribute ManagerRequestDTO managerRequest) {
         return ResponseEntity.status(HttpStatus.CREATED).body(managerService.save(managerRequest));
     }
 
     @GetMapping("all")
     public ResponseEntity<List<ManagerSimpleResponseDTO>> getAllManager(
-            @RequestParam(required = false) String search
-    ) {
+            @RequestParam(required = false) String search) {
         return ResponseEntity.status(HttpStatus.OK).body(managerService.listartoSelect(search));
     }
 
@@ -44,7 +43,7 @@ public class ManagerController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate toDate) {
         return ResponseEntity.ok(
                 managerService
-.obtenerManagerPaginados(page, size, search, fromDate, toDate ));
+                        .obtenerManagerPaginados(page, size, search, fromDate, toDate));
     }
 
     @PutMapping("/{id}")
@@ -52,13 +51,13 @@ public class ManagerController {
             @Validated @ModelAttribute ManagerRequestUpdateDTO managerDto,
             @PathVariable Integer id) {
         return ResponseEntity.status(HttpStatus.OK).body(managerService
-.update(id, managerDto));
+                .update(id, managerDto));
     }
 
     @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteManager(@PathVariable Integer id) {
         managerService
-.delete(id);
+                .delete(id);
         return ResponseEntity.noContent().build();
     }
 

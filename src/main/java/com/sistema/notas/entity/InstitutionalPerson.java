@@ -17,9 +17,7 @@ import java.time.Period;
  * este registro por person_id (ver PersonProfile). Lo unico comun entre colegios es el User de login.
  */
 @Entity
-@Table(name = "people", uniqueConstraints = {
-        @UniqueConstraint(name = "uk_people_tenant_dui_active", columnNames = {"tenant_id", "dui", "active_key"})
-})
+@Table(name = "people")
 @Getter @Setter
 @NoArgsConstructor
 @EqualsAndHashCode(callSuper = true)
@@ -60,10 +58,6 @@ public class InstitutionalPerson extends AuditableEntity{
 
     @Column(name = "dui", nullable = true, length = 10)
     private String dui;
-
-    // Solo existe para la restriccion unica (ver AuditableEntity.ACTIVE_KEY_DEFINITION)
-    @Column(name = "active_key", insertable = false, updatable = false, columnDefinition = ACTIVE_KEY_DEFINITION)
-    private Integer activeKey;
 
     @Transient
     public Integer getAge() {
