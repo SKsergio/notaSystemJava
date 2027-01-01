@@ -7,6 +7,8 @@ public record CourseResponseDTO(
     Integer id,
     String name,
     String code,
+    String label,
+    Double recoveryPercentage,
     String evaluationMode,
     Integer ability,
     String teacherName,
@@ -17,7 +19,7 @@ public record CourseResponseDTO(
     String subjectName,
     Integer totalStudents,
     StatusEnum status,
-    int year,
+    Integer year,
     Double valorityUnity,
     LocalDate startDate,
     LocalDate endDate

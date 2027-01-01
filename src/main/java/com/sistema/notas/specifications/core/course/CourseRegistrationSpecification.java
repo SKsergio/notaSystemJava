@@ -17,10 +17,12 @@ public class CourseRegistrationSpecification {
 
             String searchPattern = "%" + keyword.toLowerCase() + "%";
 
+            // El nombre del estudiante y el del curso se calculan (@Transient): se busca en las columnas que los forman
             return criteriaBuilder.or(
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("fullName")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("person").get("firstLastName")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("student").get("person").get("firstName")), searchPattern),
-                    criteriaBuilder.like(criteriaBuilder.lower(root.get("course").get("name")), searchPattern)
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("course").get("subject").get("name")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("course").get("label")), searchPattern)
             );
         };
     }

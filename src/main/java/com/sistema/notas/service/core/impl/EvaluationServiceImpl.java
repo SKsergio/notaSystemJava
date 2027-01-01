@@ -57,6 +57,10 @@ public class EvaluationServiceImpl implements EvaluationService {
                 period.getStartDate(), period.getEndDate(),
                 "la evaluación", "el periodo");
 
+        if (evaluationsRepository.existsByPeriodIdAndNameIgnoreCase(period.getId(), evaluationDTO.name())) {
+            throw new BadRequestException("Ya existe una evaluación llamada '" + evaluationDTO.name() + "' en este periodo.");
+        }
+
         // las evaluaciones de un periodo suman 100%
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), null);
         if (currentAccumulated + evaluationDTO.percentage() > 100.0) {
@@ -99,6 +103,10 @@ public class EvaluationServiceImpl implements EvaluationService {
         DateRangeValidator.requireWithin(evaluationDTO.startDate(), evaluationDTO.endDate(),
                 period.getStartDate(), period.getEndDate(),
                 "la evaluación", "el periodo");
+
+        if (evaluationsRepository.existsByPeriodIdAndNameIgnoreCaseAndIdNot(period.getId(), evaluationDTO.name(), id)) {
+            throw new BadRequestException("Ya existe una evaluación llamada '" + evaluationDTO.name() + "' en este periodo.");
+        }
 
         // se valida contra el periodo DESTINO (la evaluacion pudo cambiar de periodo)
         Double currentAccumulated = evaluationsRepository.getAccumulatedPercentage(period.getId(), id);

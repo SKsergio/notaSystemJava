@@ -33,7 +33,6 @@ public interface CourseMapper {
     @Mapping(source = "parentCourse.name", target = "parentName")
     @Mapping(source = "studyPlanSubject.name", target = "studyPlanSubjectName")
     @Mapping(source = "courseType.name", target = "courseTypeName")
-    @Mapping(source = "academicCycle.year", target = "year")
     @Mapping(source = "effectiveStartDate", target = "startDate")
     @Mapping(source = "effectiveEndDate", target = "endDate")
     CourseResponseDTO toResponseDTO(Course entity);
@@ -69,11 +68,13 @@ public interface CourseMapper {
     @Mapping(source = "entity.id", target = "id")
     @Mapping(source = "entity.name", target = "name")
     @Mapping(source = "entity.code", target = "code")
+    @Mapping(source = "entity.label", target = "label")
+    @Mapping(source = "entity.recoveryPercentage", target = "recoveryPercentage")
     @Mapping(source = "entity.evaluationMode", target = "evaluationMode")
     @Mapping(source = "entity.ability", target = "ability")
     @Mapping(source = "entity.status", target = "status")
     @Mapping(source = "entity.valorityUnity", target = "valorityUnity")
-    @Mapping(source = "entity.academicCycle.year", target = "year")
+    @Mapping(source = "entity.year", target = "year")
     @Mapping(source = "entity.effectiveStartDate", target = "startDate")
     @Mapping(source = "entity.effectiveEndDate", target = "endDate")
     @Mapping(source = "entity.subject", target = "subject")
@@ -114,7 +115,7 @@ public interface CourseMapper {
                 parent.getCode(),
                 parent.getStatus(),
                 parent.getTotalStudents(),
-                cycle != null ? cycle.getYear() : 0);
+                parent.getYear());
     }
 
     default StudyPlanSubjectSimpleResponseDTO mapStudyPlanSubjectToSimpleDTO(StudyPlanSubject planSubject) {

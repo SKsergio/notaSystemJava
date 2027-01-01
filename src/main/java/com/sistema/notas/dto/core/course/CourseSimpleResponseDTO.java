@@ -9,6 +9,6 @@ public record CourseSimpleResponseDTO(
     String code,
     StatusEnum status,
     Integer totalStudents,
-    int year
+    Integer year
 ) {
 }

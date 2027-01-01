@@ -212,7 +212,7 @@ public class PeriodServiceImpl implements PeriodService {
     @Override
     public List<PeriodByCycleSubjectResponseDTO> periodsByCycleAndSubject(Integer academicCycleId, Integer subjectId) {
         List<Period> periods = periodRespository
-                .findByCourseAcademicCycleIdAndCourseSubjectIdOrderByStartDateAsc(academicCycleId, subjectId);
+                .findByCourseAcademicCycleIdAndCourseSubjectIdAndCourseParentCourseIsNullOrderByStartDateAsc(academicCycleId, subjectId);
 
         return periods.stream()
                 .map(per -> new PeriodByCycleSubjectResponseDTO(

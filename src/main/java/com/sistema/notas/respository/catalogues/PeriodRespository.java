@@ -79,9 +79,9 @@ public interface PeriodRespository extends JpaRepository<Period, Integer>, JpaSp
 
     boolean existsByCourseIdAndNameIgnoreCaseAndIdNot(Integer courseId, String name, Integer id);
 
-    // Ciclo + Materia identifican un unico curso (unique academic_cycle_id + subject_id)
-    List<Period> findByCourseAcademicCycleIdAndCourseSubjectIdOrderByStartDateAsc(Integer academicCycleId, Integer subjectId);
+    // Ciclo + Materia identifican un unico curso raiz (uk_courses_cycle_subject_active); se excluyen los derivados
+    List<Period> findByCourseAcademicCycleIdAndCourseSubjectIdAndCourseParentCourseIsNullOrderByStartDateAsc(Integer academicCycleId, Integer subjectId);
 
-    List<Period> findByStatus(Integer status);
+    List<Period> findByStatus(StatusEnum status);
 
 }

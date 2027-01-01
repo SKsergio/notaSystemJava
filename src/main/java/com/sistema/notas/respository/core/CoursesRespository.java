@@ -14,13 +14,14 @@ import com.sistema.notas.entity.core.Course;
 
 public interface CoursesRespository extends JpaRepository<Course, Integer>, JpaSpecificationExecutor<Course>{
     
-    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId")
+    // Solo cursos raiz: los derivados (con curso padre) pueden repetir la materia en el ciclo
+    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId AND c.parentCourse IS NULL")
     boolean isCourseDuplicated(
             @Param("subjectId") Integer subcjectId, 
             @Param("academicCycleId") Integer academicCycleId
     );
 
-    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId AND c.id != :courseId")
+    @Query("SELECT COUNT(c) > 0 FROM Course c WHERE c.subject.id = :subjectId AND c.academicCycle.id = :academicCycleId AND c.parentCourse IS NULL AND c.id != :courseId")
     boolean isCourseDuplicatedForUpdate(
             @Param("subjectId") Integer subcjectId, 
             @Param("academicCycleId") Integer academicCycleId, 
@@ -43,7 +44,7 @@ public interface CoursesRespository extends JpaRepository<Course, Integer>, JpaS
 
     List<Course> findByAcademicCycleId(Integer academicCycleId);
     List<Course> findByTeacherId(Integer teacherId);
-    List<Course> findByStatus(Integer status);
+    List<Course> findByStatus(StatusEnum status);
 
     boolean existsByAcademicCycleId(Integer academicCycleId);
     boolean existsBySubjectId(Integer subjectId);

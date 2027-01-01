@@ -40,16 +40,13 @@ public interface DegreeEnrollmentRepository
             @Param("academicCycleId") Integer academicCycleId,
             @Param("studentIds") List<Integer> studentIds);
 
-    // EXPLICACIÓN: Busca el "contrato" principal. Queremos el registro exacto que
-    // dice que
-    // este Alumno específico pertenece a este Grado específico, y que su matrícula
-    // está Activa.
-    // Retorna un Optional porque puede que el alumno no esté matriculado ahí.
-    @Query("SELECT de FROM DegreeEnrollment de WHERE de.student.id = :studentId AND de.academicCycle.id = :academicCycleId AND de.status = :status")
-    Optional<DegreeEnrollment> findActiveEnrollment(
+    // Matricula del alumno en el ciclo, en cualquiera de los estados indicados.
+    // Es a lo sumo una (uk_degree_enrollment_cycle_student_active).
+    @Query("SELECT de FROM DegreeEnrollment de WHERE de.student.id = :studentId AND de.academicCycle.id = :academicCycleId AND de.status IN :statuses")
+    Optional<DegreeEnrollment> findEnrollment(
             @Param("studentId") Integer studentId,
             @Param("academicCycleId") Integer academicCycleId,
-            @Param("status") EnrollmentStatus status);
+            @Param("statuses") List<EnrollmentStatus> statuses);
 
     @Query("SELECT de.academicCycle FROM DegreeEnrollment de " +
             "WHERE de.student.id = :studentId " +

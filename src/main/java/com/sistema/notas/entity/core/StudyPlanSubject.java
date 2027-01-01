@@ -62,7 +62,7 @@ public class StudyPlanSubject extends AuditableEntity{
 
     @Transient
     public String getName() {
-        if (this.subject == null || this.studyPlan.getName() == null || this.studyPlan.getVersion() == null) {
+        if (this.subject == null || this.studyPlan == null || this.studyPlan.getName() == null || this.studyPlan.getVersion() == null) {
             return null;
         }
         

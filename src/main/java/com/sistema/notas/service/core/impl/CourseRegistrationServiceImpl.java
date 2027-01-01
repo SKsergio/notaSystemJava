@@ -47,6 +47,7 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
     private final DegreeEnrollmentRepository degreeEnrollmentRepository;
 
     @Override
+    @Transactional
     public CourseRegistrationResponseDTO save(CourseRegistrationRequestDTO requestDTO) {
         Student student = studentRepository.findById(requestDTO.studentId())
                 .orElseThrow(
@@ -59,8 +60,10 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
                                 "No existe ningun curso con el ID: " + requestDTO.courseId()));
 
         if (courseRegistrationRepository.isEnrollmentDuplicated(requestDTO.courseId(), requestDTO.studentId())) {
-            throw new IllegalArgumentException("Ya existe una inscripción para este estudiante y curso");
+            throw new BadRequestException("Ya existe una inscripción para este estudiante y curso");
         }
+
+        requireOriginalCourse(course, List.of(student.getId()));
 
         CourseRegistration entity = courseRegistrationMapper.toEntity(requestDTO);
         entity.setStudent(student);
@@ -70,22 +73,19 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
     }
 
     @Override
+    @Transactional
     public List<CourseRegistrationResponseDTO> enrollInBatch(BatchRegistrationCourseDTO requestDTO) {
         Course course = coursesRespository.findById(requestDTO.courseId())
                 .orElseThrow(
-                        () -> new ResourceNotFoundException("No existe ningun curso con el ID: " + requestDTO.courseId()));
+                        () -> new ResourceNotFoundException(
+                                "No existe ningun curso con el ID: " + requestDTO.courseId()));
 
-        List<Integer> validEnrolledIds = degreeEnrollmentRepository.findValidEnrolledStudentIds(
-                course.getAcademicCycle().getId(),
-                requestDTO.studentIds(),
-                EnrollmentStatus.ACTIVE
-        );
-
-        if (validEnrolledIds.size() != requestDTO.studentIds().size()) {
-            List<Integer> invalidIds = new java.util.ArrayList<>(requestDTO.studentIds());
-            invalidIds.removeAll(validEnrolledIds);
-            throw new BadRequestException("Los siguientes estudiantes NO están matriculados en el grado de este curso: IDs " + invalidIds);
+        // Un curso sin ciclo no exige matricula en un grado
+        if (course.getAcademicCycle() != null) {
+            requireEnrolledInCycle(course.getAcademicCycle().getId(), requestDTO.studentIds());
         }
+
+        requireOriginalCourse(course, requestDTO.studentIds());
 
         List<Student> studentsToEnroll = studentRepository.findAllById(requestDTO.studentIds());
 
@@ -94,14 +94,14 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
         }
 
         List<Integer> duplicatedInCourse = courseRegistrationRepository.findDuplicatedStudentIdsInCourse(
-                course.getId(), requestDTO.studentIds()
-        );
+                course.getId(), requestDTO.studentIds());
 
         if (!duplicatedInCourse.isEmpty()) {
-            throw new BadRequestException("Los siguientes estudiantes ya están matriculados en este curso: IDs " + duplicatedInCourse);
+            throw new BadRequestException(
+                    "Los siguientes estudiantes ya están matriculados en este curso: IDs " + duplicatedInCourse);
         }
 
-        List<CourseRegistration> newRegistration = studentsToEnroll.stream().map( student -> {
+        List<CourseRegistration> newRegistration = studentsToEnroll.stream().map(student -> {
             CourseRegistration registration = new CourseRegistration();
             registration.setStudent(student);
             registration.setCourse(course);
@@ -115,15 +115,44 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
                 .toList();
     }
 
+    // La nota de una reposicion se suma a la del curso original: solo puede llevarla quien curso el original
+    private void requireOriginalCourse(Course course, List<Integer> studentIds) {
+        if (!Boolean.TRUE.equals(course.getCourseType().getIsReinforcement()) || course.getParentCourse() == null) {
+            return;
+        }
+
+        List<Integer> invalidIds = new java.util.ArrayList<>(studentIds);
+        invalidIds.removeAll(courseRegistrationRepository.findStudentIdsInCourse(course.getParentCourse().getId(),
+                studentIds, List.of(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED)));
+        if (!invalidIds.isEmpty()) {
+            throw new BadRequestException(
+                    "Los siguientes estudiantes no llevaron el curso original de esta reposición: IDs " + invalidIds);
+        }
+    }
+
+    private void requireEnrolledInCycle(Integer academicCycleId, List<Integer> studentIds) {
+        List<Integer> validEnrolledIds = degreeEnrollmentRepository.findValidEnrolledStudentIds(
+                academicCycleId, studentIds, EnrollmentStatus.ACTIVE);
+
+        if (validEnrolledIds.size() != studentIds.size()) {
+            List<Integer> invalidIds = new java.util.ArrayList<>(studentIds);
+            invalidIds.removeAll(validEnrolledIds);
+            throw new BadRequestException(
+                    "Los siguientes estudiantes NO están matriculados en el grado de este curso: IDs " + invalidIds);
+        }
+    }
+
     @Override
+    @Transactional
     public void delete(Integer id) {
         CourseRegistration registrationFind = courseRegistrationRepository.findById(id).orElseThrow(
-                ()->new ResourceNotFoundException("No existe ninguna inscripcion con esta id"));
+                () -> new ResourceNotFoundException("No existe ninguna inscripcion con esta id"));
 
         courseRegistrationRepository.delete(registrationFind);
     }
 
     @Override
+    @Transactional(readOnly = true)
     public PaginateResponse<CourseRegistrationResponseDTO> obtenerRegistrosPaginados(int page, int size,
             String search, LocalDate fromDate, LocalDate toDate) {
 
@@ -141,15 +170,17 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
     }
 
     @Override
+    @Transactional(readOnly = true)
     public List<CourseRegistrationResponseDTO> listarToSelects() {
-       List<CourseRegistration> registrations = courseRegistrationRepository.findAll(DefaultSort.CREATION_ASC);
-       return courseRegistrationMapper.toResponseDTOList(registrations);
+        List<CourseRegistration> registrations = courseRegistrationRepository.findAll(DefaultSort.CREATION_ASC);
+        return courseRegistrationMapper.toResponseDTOList(registrations);
     }
 
     @Override
+    @Transactional
     public CourseRegistrationResponseDTO changeStatusRegistration(Integer id, EnrollmentStatus status) {
-         CourseRegistration registrationFind = courseRegistrationRepository.findById(id).orElseThrow(
-                ()->new ResourceNotFoundException("No existe ninguna inscripcion con esta id"));
+        CourseRegistration registrationFind = courseRegistrationRepository.findById(id).orElseThrow(
+                () -> new ResourceNotFoundException("No existe ninguna inscripcion con esta id"));
 
         if (registrationFind.getStatus().equals(status)) {
             return courseRegistrationMapper.toResponseDTO(registrationFind);
@@ -158,17 +189,21 @@ public class CourseRegistrationServiceImpl implements CourseRegistrationService 
         registrationFind.setStatus(status);
         return courseRegistrationMapper.toResponseDTO(registrationFind);
     }
+
     @Override
+    @Transactional(readOnly = true)
     public List<CourseRegistrationResponseDTO> findByCourse(Integer courseId) {
 
-        List<CourseRegistration> registrations =
-                courseRegistrationRepository.findByCourseIdOrderByCreatedAtAscIdAsc(courseId);
+        List<CourseRegistration> registrations = courseRegistrationRepository
+                .findByCourseIdOrderByCreatedAtAscIdAsc(courseId);
 
         return courseRegistrationMapper.toResponseDTOList(registrations);
     }
+
     @Transactional(readOnly = true)
     @Override
-    public PaginateResponse<CourseRegistrationResponseDTO> getRegistrationByCourse(int page, int size,Integer CourseId) {
+    public PaginateResponse<CourseRegistrationResponseDTO> getRegistrationByCourse(int page, int size,
+            Integer CourseId) {
         Pageable pagable = DefaultSort.page(page, size);
         Page<CourseRegistration> courseRegistration = courseRegistrationRepository.findByCourseId(CourseId, pagable);
 

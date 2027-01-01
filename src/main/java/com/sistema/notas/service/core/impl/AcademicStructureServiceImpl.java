@@ -163,7 +163,7 @@ public class AcademicStructureServiceImpl implements AcademicStructureService {
         course.setStudyPlanSubject(planSubject);
         course.setCourseType(planSubject.getCourseType());
         course.setTeacher(teacher);
-        course.setValorityUnity(planSubject.getCreditUnits() != null ? planSubject.getCreditUnits() : 0);
+        course.setValorityUnity(planSubject.getCreditUnits() != null ? planSubject.getCreditUnits().doubleValue() : 0.0);
         course.setEvaluationMode(planSubject.getCourseType().getDefaultEvaluationMode());
         course.setAbility(academicCycle.getAbility());
         return course;

@@ -18,7 +18,7 @@ public interface EvaluationsRepository
     // Evaluation -> Period -> Course
     List<Evaluation> findByPeriodCourseId(Integer courseId);
     boolean existsByName(String name);
-    List<Evaluation> findByStatus(Integer status);
+    List<Evaluation> findByStatus(StatusEnum status);
 
     // evaluaciones de periodos
     @Modifying
@@ -61,4 +61,8 @@ public interface EvaluationsRepository
             @Param("endDate") LocalDate endDate);
 
     boolean existsByPeriodId(Integer periodId);
+
+    boolean existsByPeriodIdAndNameIgnoreCase(Integer periodId, String name);
+
+    boolean existsByPeriodIdAndNameIgnoreCaseAndIdNot(Integer periodId, String name, Integer id);
 }

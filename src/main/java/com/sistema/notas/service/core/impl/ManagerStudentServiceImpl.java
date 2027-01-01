@@ -57,8 +57,8 @@ public class ManagerStudentServiceImpl implements ManagerStudentService {
             throw new BadRequestException("Un estudiante no puede ser su propio encargado.");
         }
 
-        if (managerStudentRepository.isManagerStudentDuplicated(requestDTO.studentId(), requestDTO.managerId(), 0)) {
-            throw new IllegalArgumentException("Ya existe una inscripción para este estudiante y curso");
+        if (managerStudentRepository.isManagerStudentDuplicated(requestDTO.managerId(), requestDTO.studentId(), null)) {
+            throw new BadRequestException("Este encargado ya está asignado al estudiante.");
         }
 
         ManagerStudents entity = managerStudentMapper.toEntity(requestDTO);

@@ -11,6 +11,8 @@ public record CourseFullResponseDTO(
     Integer id,
     String name,
     String code,
+    String label,
+    Double recoveryPercentage,
     String evaluationMode,
     Integer ability,
     TeacherSimpleResponseDTO teacher,

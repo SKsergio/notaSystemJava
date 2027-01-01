@@ -48,7 +48,6 @@ public interface TeacherMapper {
     @Mapping(source = "degree.name", target = "degreeName")
     AcademicCycleAssignedDTO toAssignedDTO(AcademicCycle academicCycle);
 
-    @Mapping(source = "academicCycle.year", target = "year") 
     CourseSimpleResponseDTO toCourseSimpleDTO(Course course);
 
     @Named("mapPhotoUrl")

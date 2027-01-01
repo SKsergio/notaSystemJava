@@ -48,14 +48,14 @@ public interface CourseRegistrationRepository
         );
 
         // EXPLICACIÓN: Busca las materias. Pero no cualquier materia.
-        // Filtra las inscripciones Activas de este Alumno, PERO cruza la tabla (JOIN) con Course
+        // Filtra las inscripciones de este Alumno en los estados indicados, PERO cruza la tabla (JOIN) con Course
         // para asegurarse de que esos cursos realmente pertenecen al Grado que estamos consultando.
         // El "JOIN FETCH" es un truco Senior para traerte los datos del curso de un solo golpe y evitar el error N+1.
-        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId AND cr.status = :status")
-        List<CourseRegistration> findActiveCoursesByStudentAndGrade(
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c WHERE cr.student.id = :studentId AND c.academicCycle.id = :academicCycleId AND cr.status IN :statuses")
+        List<CourseRegistration> findCoursesByStudentAndGrade(
                 @Param("studentId") Integer studentId,
                 @Param("academicCycleId") Integer academicCycleId,
-                @Param("status") EnrollmentStatus status
+                @Param("statuses") List<EnrollmentStatus> statuses
         );
 
         Page<CourseRegistration> findByCourseIdAndStatus(Integer courseId, EnrollmentStatus status, Pageable pageable);
@@ -80,4 +80,21 @@ public interface CourseRegistrationRepository
 
         Page<CourseRegistration> findByCourseId(Integer courseId, Pageable pageable);
 
+        // Reposiciones que llevo el alumno de los cursos originales indicados
+        @Query("SELECT cr FROM CourseRegistration cr JOIN FETCH cr.course c " +
+                "WHERE cr.student.id = :studentId AND c.parentCourse.id IN :parentCourseIds " +
+                "AND c.courseType.isReinforcement = true AND cr.status IN :statuses")
+        List<CourseRegistration> findRecoveriesByStudentAndParentCourses(
+                @Param("studentId") Integer studentId,
+                @Param("parentCourseIds") List<Integer> parentCourseIds,
+                @Param("statuses") List<EnrollmentStatus> statuses
+        );
+
+        @Query("SELECT cr.student.id FROM CourseRegistration cr WHERE cr.course.id = :courseId " +
+                "AND cr.student.id IN :studentIds AND cr.status IN :statuses")
+        List<Integer> findStudentIdsInCourse(
+                @Param("courseId") Integer courseId,
+                @Param("studentIds") List<Integer> studentIds,
+                @Param("statuses") List<EnrollmentStatus> statuses
+        );
 }

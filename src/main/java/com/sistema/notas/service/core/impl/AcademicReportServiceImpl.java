@@ -2,6 +2,7 @@ package com.sistema.notas.service.core.impl;
 
 import com.sistema.notas.dto.core.grades.CourseAverageDTO;
 import com.sistema.notas.dto.core.grades.ReportCardDTO;
+import com.sistema.notas.entity.core.Course;
 import com.sistema.notas.entity.core.CourseRegistration;
 import com.sistema.notas.entity.core.DegreeEnrollment;
 import com.sistema.notas.entity.core.EvaluationDetail;
@@ -18,11 +19,18 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 @Service
 @RequiredArgsConstructor
 public class AcademicReportServiceImpl implements AcademicReportService {
+
+    private static final double MAX_SCORE = 10.0;
+    private static final double PASSING_SCORE = 6.0;
+    private static final List<EnrollmentStatus> VALID_STATUSES =
+            List.of(EnrollmentStatus.ACTIVE, EnrollmentStatus.COMPLETED);
 
     private final StudentRepository studentRepository;
     private final DegreeEnrollmentRepository degreeEnrollmentRepository;
@@ -37,14 +45,20 @@ public class AcademicReportServiceImpl implements AcademicReportService {
         Student student = studentRepository.findById(studentId)
                 .orElseThrow(() -> new ResourceNotFoundException("Estudiante no encontrado"));
 
+        // Al cerrar el ciclo la matricula pasa a COMPLETED: la boleta debe seguir disponible
         DegreeEnrollment enrollment = degreeEnrollmentRepository
-                .findActiveEnrollment(studentId, academicCycleId, EnrollmentStatus.ACTIVE)
-                .orElseThrow(() -> new BadRequestException("El estudiante no está matriculado en este grado activo."));
+                .findEnrollment(studentId, academicCycleId, VALID_STATUSES)
+                .orElseThrow(() -> new BadRequestException("El estudiante no está matriculado en este grado."));
 
-        // 2. Buscar en qué cursos de este grado está inscrito el alumno
+        // 2. Buscar en qué cursos de este grado está inscrito el alumno.
+        // Las reposiciones no son una materia mas: se suman a su curso original
         List<CourseRegistration> courses = courseRegistrationRepository
-                .findActiveCoursesByStudentAndGrade(studentId, academicCycleId, EnrollmentStatus.ACTIVE);
+                .findCoursesByStudentAndGrade(studentId, academicCycleId, VALID_STATUSES).stream()
+                .filter(registration -> !Boolean.TRUE.equals(
+                        registration.getCourse().getCourseType().getIsReinforcement()))
+                .toList();
 
+        Map<Integer, Double> recoveryByCourse = recoveryPointsByCourse(studentId, courses);
 
         List<CourseAverageDTO> courseAverages = new ArrayList<>();
         double totalScoreSum = 0.0;
@@ -52,40 +66,22 @@ public class AcademicReportServiceImpl implements AcademicReportService {
         // 3. Calcular la nota por cada curso
         for (CourseRegistration registration : courses) {
             Integer courseId = registration.getCourse().getId();
+            CourseScore original = calculateScore(studentId, courseId);
 
-            List<EvaluationDetail> grades = evaluationDetailRepository.findByStudentIdAndCourseId(studentId, courseId);
-
-            double courseFinalScore = 0.0;
-            double totalEvaluatedPercentage = 0.0; // <-- NUEVO ACUMULADOR
-
-            for (EvaluationDetail detail : grades) {
-                // % de la evaluacion dentro de su periodo, ponderado por el peso del periodo en el curso
-                // ej: evaluacion 50% de un periodo con peso 30 => aporta 15% al curso
-                double periodWeight = detail.getEvaluation().getPeriod().getWeight();
-                double effectivePercentage = detail.getEvaluation().getPercentage() * periodWeight / 100.0;
-
-                // Sumamos a la nota final
-                courseFinalScore += (detail.getGrade() * effectivePercentage) / 100.0;
-
-                // Sumamos al porcentaje total evaluado (del curso)
-                totalEvaluatedPercentage += effectivePercentage;
-            }
-
-            // Redondeamos a 2 decimales
-            courseFinalScore = Math.round(courseFinalScore * 100.0) / 100.0;
-            totalEvaluatedPercentage = Math.round(totalEvaluatedPercentage * 100.0) / 100.0;
-
-            String status = courseFinalScore >= 6.0 ? "APROBADO" : "REPROBADO";
+            double recovery = round(recoveryByCourse.getOrDefault(courseId, 0.0));
+            double finalScore = round(Math.min(MAX_SCORE, original.score() + recovery));
 
             courseAverages.add(new CourseAverageDTO(
                     courseId,
                     registration.getCourse().getName(),
-                    courseFinalScore,
-                    totalEvaluatedPercentage,
-                    status
+                    original.score(),
+                    recovery,
+                    finalScore,
+                    original.evaluatedPercentage(),
+                    finalScore >= PASSING_SCORE ? "APROBADO" : "REPROBADO"
             ));
 
-            totalScoreSum += courseFinalScore;
+            totalScoreSum += finalScore;
         }
 
         // 4. Calcular el promedio global de todas las materias
@@ -100,5 +96,49 @@ public class AcademicReportServiceImpl implements AcademicReportService {
                 globalAverage,
                 courseAverages
         );
+    }
+
+    // Puntos que aportan las reposiciones a cada curso original: nota de la reposicion * su porcentaje
+    private Map<Integer, Double> recoveryPointsByCourse(Integer studentId, List<CourseRegistration> courses) {
+        if (courses.isEmpty()) {
+            return Map.of();
+        }
+
+        List<Integer> courseIds = courses.stream().map(registration -> registration.getCourse().getId()).toList();
+        Map<Integer, Double> points = new HashMap<>();
+        for (CourseRegistration registration : courseRegistrationRepository
+                .findRecoveriesByStudentAndParentCourses(studentId, courseIds, VALID_STATUSES)) {
+            Course recovery = registration.getCourse();
+            if (recovery.getRecoveryPercentage() == null) {
+                continue;
+            }
+            double contribution = calculateScore(studentId, recovery.getId()).score()
+                    * recovery.getRecoveryPercentage() / 100.0;
+            points.merge(recovery.getParentCourse().getId(), contribution, Double::sum);
+        }
+        return points;
+    }
+
+    private CourseScore calculateScore(Integer studentId, Integer courseId) {
+        double score = 0.0;
+        double evaluatedPercentage = 0.0;
+
+        for (EvaluationDetail detail : evaluationDetailRepository.findByStudentIdAndCourseId(studentId, courseId)) {
+            // % de la evaluacion dentro de su periodo, ponderado por el peso del periodo en el curso
+            // ej: evaluacion 50% de un periodo con peso 30 => aporta 15% al curso
+            double periodWeight = detail.getEvaluation().getPeriod().getWeight();
+            double effectivePercentage = detail.getEvaluation().getPercentage() * periodWeight / 100.0;
+
+            score += (detail.getGrade() * effectivePercentage) / 100.0;
+            evaluatedPercentage += effectivePercentage;
+        }
+        return new CourseScore(round(score), round(evaluatedPercentage));
+    }
+
+    private static double round(double value) {
+        return Math.round(value * 100.0) / 100.0;
+    }
+
+    private record CourseScore(double score, double evaluatedPercentage) {
     }
 }

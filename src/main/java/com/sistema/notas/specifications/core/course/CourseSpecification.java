@@ -16,12 +16,13 @@ public class CourseSpecification {
 
             String searchPattern = "%" + keyword.toLowerCase() + "%";
 
-            // Buscamos en las tablas relacionadas ya que Course no tiene campos de texto propios
+            // Buscamos en las tablas relacionadas porque el nombre del curso se calcula a partir de ellas
             return criteriaBuilder.or(
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("subject").get("name")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("teacher").get("person").get("firstName")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("teacher").get("person").get("firstLastName")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.get("evaluationMode")), searchPattern),
+                    criteriaBuilder.like(criteriaBuilder.lower(root.get("label")), searchPattern),
                     criteriaBuilder.like(criteriaBuilder.lower(root.join("courseType").get("name")), searchPattern)
             );
         };
